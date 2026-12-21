@@ -22,7 +22,8 @@ First deployed on 2026-12-21:
 | BBQ | https://merhavia-bbq.dahan-eldad.workers.dev |
 
 Each app's `/api/health` lists the tables it can see. These addresses change when the
-workers.dev subdomain changes, and move to the community's own domain once it is bought.
+workers.dev subdomain changes, and move to the community's own domain once it is bought. The
+apps link to each other through the list in `packages/auth/src/apps.ts`, so update it then too.
 
 ## One-time setup
 

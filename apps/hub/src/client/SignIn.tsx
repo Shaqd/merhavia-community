@@ -6,7 +6,8 @@ import { CARD, CodeField, ErrorText, errorMessage, INPUT, LINK, PRIMARY } from '
 
 type Step = { kind: 'phone' } | { kind: 'code'; maskedEmail: string };
 
-export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
+/** `continueTo` names the app that sent the person here, which they go back to once signed in. */
+export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) => void; continueTo?: string }) {
   const [step, setStep] = useState<Step>({ kind: 'phone' });
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
@@ -41,6 +42,7 @@ export function SignIn({ onSignedIn }: { onSignedIn: (user: User) => void }) {
   return (
     <section className={CARD}>
       <h2 className="text-xl font-semibold">Sign in</h2>
+      {continueTo && <p className="mt-1 text-sm text-stone-600">to continue to {continueTo}</p>}
 
       {step.kind === 'phone' ? (
         <form onSubmit={sendCode} className="mt-4 flex flex-col gap-3">

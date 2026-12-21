@@ -1,4 +1,4 @@
-import { APPS, isAppId, roleIn } from '@merhavia/auth';
+import { APPS, appUrl, isAppId, roleIn } from '@merhavia/auth';
 import { useState } from 'react';
 import { api, type User } from './api';
 import { CARD, formatPhone, PageLink, PRIMARY, SECONDARY } from './ui';
@@ -33,12 +33,23 @@ export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => voi
           <p className="mt-1 text-sm text-stone-600">None yet. An admin can give you access.</p>
         ) : (
           <ul className="mt-1 list-disc ps-5 text-sm">
-            {user.memberships.map((m) => (
-              <li key={m.app}>
-                {isAppId(m.app) ? APPS[m.app].name : m.app}
-                {m.role === 'admin' && <span className="text-stone-500"> (admin)</span>}
-              </li>
-            ))}
+            {user.memberships.map((m) => {
+              const app = isAppId(m.app) ? m.app : null;
+              const name = app ? APPS[app].name : m.app;
+              return (
+                <li key={m.app}>
+                  {/* Each app but this one is a link, to its local address under npm run dev. */}
+                  {app && app !== 'hub' ? (
+                    <a href={appUrl(app, import.meta.env.DEV)} className="underline">
+                      {name}
+                    </a>
+                  ) : (
+                    name
+                  )}
+                  {m.role === 'admin' && <span className="text-stone-500"> (admin)</span>}
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
