@@ -25,7 +25,7 @@ then a **football predictions app** (major national-team tournaments) later.
 | Cost | Target ~$15–20/year; acceptable ceiling $100–200/year if something is clearly worth it |
 | Upkeep | Volunteer project: no servers to patch, no databases that pause |
 | Usage | Dozens of requests in the busy week before an event, near zero otherwise |
-| Language | Hebrew UI, right-to-left. Code identifiers in English |
+| Language | English UI while it is built and tested; Hebrew, right-to-left, before launch (owner's choice, 2026-12-21). Layout uses logical CSS properties (start/end), so the switch changes text, not layout. Data stays as entered: Hebrew names, and Paybox's Hebrew columns. Code identifiers in English |
 | Devices | Participants on phones; admins mostly on a PC |
 | Data | Internal only, nothing sensitive: names, phone numbers, emails, amounts |
 | Access | Every participant has a personal account. No guests, no free-text names |
@@ -87,7 +87,7 @@ then a **football predictions app** (major national-team tournaments) later.
 
 | Layer | Choice |
 |---|---|
-| Frontend | React + TypeScript + Vite + Tailwind, `dir="rtl"`, logical CSS properties |
+| Frontend | React + TypeScript + Vite + Tailwind, logical CSS properties; `dir="ltr"` for now, `dir="rtl"` with Hebrew |
 | Backend | TypeScript on Cloudflare Workers (not Node.js: request-scoped functions, `nodejs_compat` for common Node APIs) |
 | Routing | Hono |
 | Data access | Plain SQL in repository modules + schema validation of inputs. No heavy ORM |
@@ -179,7 +179,8 @@ Paybox stays the way money moves; the app reconciles from the group's exported r
   Fallback: the admin saves it as CSV and uploads that.
 - **Decryption cost (M0 spike, 2026-12-21):** about 0.1 s in a desktop browser on a Mac, almost
   all of it the 100,000 hash rounds. Not measured on a phone; admins import on a desktop. The file's
-  HMAC is checked as well, so a damaged or altered file is reported.
+  HMAC is checked as well, so a damaged or altered file is reported. A real export's HMAC checks
+  out (2026-12-21), so the importer can refuse a file whose HMAC doesn't.
 - **Columns:** `שם`, `פלאפון`, `סוג`, `סכום`, `תאריך`, `הערות`, `שם אפשרות התשלום`,
   `שם תיאור אפשרות התשלום`, `שאלת מנהל`, `תשובת חבר`.
 - **Row types:** `העברה לקבוצה` (money in) and `תשלום מהקבוצה` (money out). The app's own
@@ -259,7 +260,7 @@ BBQ:
 apps/hub/        Worker + React, migrations/ (hub_ tables)
 apps/bbq/        Worker + React, migrations/ (bbq_ tables)
 packages/auth/   session check + cookie helpers used by every app (arrives in M1)
-packages/ui/     shared RTL components: header, app switcher, form controls
+packages/ui/     shared components: header, app switcher, form controls
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. the cross-app table-write check
 docs/            this file, DEPLOY.md
@@ -327,13 +328,12 @@ Accounts the owner creates, all personal and never the employer's:
 - **Done:** skeleton monorepo, CI, the deploy workflow and local dev.
 - **Shared database, proven locally:** the hub's and the BBQ app's migrations land in one database,
   each tracked in its own table. Both Workers see the same rows.
-- **In-browser Paybox decryption, proven on an invented export:** `packages/paybox` decrypts a file
-  encrypted by an independent tool (msoffcrypto-tool) with Paybox's settings, byte for byte, in Node
-  and in the browser. The dev-only page `/dev/paybox` in the BBQ app (`npm run dev:bbq`) opens a
-  file and shows its rows. Opening a real export there is the last check.
+- **In-browser Paybox decryption, proven:** `packages/paybox` decrypts a file encrypted by an
+  independent tool (msoffcrypto-tool) with Paybox's settings, byte for byte, in Node and in the
+  browser. A real export opened on the dev-only page `/dev/paybox` (`npm run dev:bbq`), and its HMAC
+  checked out.
 - **Remaining:**
   - the first real deploy, which also proves the shared database on Cloudflare (needs the account; docs/DEPLOY.md)
-  - open a real Paybox export on `/dev/paybox` (the owner, who has the password)
   - one email code (needs the domain and Resend)
 
 ## 14. Open decisions
@@ -344,6 +344,8 @@ Accounts the owner creates, all personal and never the employer's:
 - **Whether to backfill past events** from the Paybox history report.
 - **Cancellation rules** after paying (refunds through Paybox).
 - **Hebrew names** for the hub and the apps.
+- **When and how the UI moves to Hebrew:** strings kept per app, or a translation library. Until
+  then, UI text is written in plain English in the components.
 
 ## 15. Football predictions app (later, not now)
 

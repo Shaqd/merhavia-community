@@ -5,7 +5,8 @@ Small web apps for the Merhavia community, on one domain with one sign-in:
 - **BBQ app**: events, bring list, purchases, inventory, budget, Paybox reconciliation, history.
 - **Football predictions** (later): prediction tournaments for World Cups and Euros.
 
-Hebrew, right-to-left, mobile-first for participants. Hosted on Cloudflare's free plan.
+Mobile-first for participants. The UI is in English while it is built and tested, and in Hebrew,
+right-to-left, before launch. Hosted on Cloudflare's free plan.
 
 Status: foundations (M0). See [docs/DESIGN.md](docs/DESIGN.md) for the design and
 [docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
@@ -38,7 +39,7 @@ npm run typecheck && npm run lint && npm run check:table-writes && npm test && n
 ```
 apps/hub/        sign-in and people: Worker (Hono) + React, migrations/ for hub_* tables
 apps/bbq/        the BBQ app: Worker (Hono) + React, migrations/ for bbq_* tables
-packages/ui/     shared right-to-left React components
+packages/ui/     shared React components
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. that each app writes only its own tables
 docs/            design and deploy notes
