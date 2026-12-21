@@ -13,3 +13,5 @@ worker-configuration.d.ts
 *.xlsx
 *.xls
 *.csv
+# except the invented test fixtures
+!packages/paybox/test/fixtures/fake-*.xlsx

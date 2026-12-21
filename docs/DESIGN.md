@@ -95,6 +95,7 @@ then a **football predictions app** (major national-team tournaments) later.
 | Tests | Vitest running inside the Workers runtime (`@cloudflare/vitest-plugin`) |
 | Local dev | Vite with Cloudflare's Vite plugin, which runs each Worker in the real Workers runtime. All apps share one local D1 copy. No cloud account needed |
 | Language version | TypeScript 6.0. typescript-eslint does not support TypeScript 7 yet (checked 2026-11-07) |
+| Paybox file reading | In the browser, `packages/paybox`: our own small readers for the Office container and the sheet XML, with audited `@noble/hashes` and `@noble/ciphers` for the crypto and `fflate` to unzip. Not SheetJS: its last npm release, 0.18.5, has two high-severity advisories and no fix on npm (checked 2026-12-21) |
 | Email | Resend free plan: 3,000 emails/month, 100/day, one sending domain |
 | AI | Claude API on a personal Anthropic account. The key is a Cloudflare secret, never in the repo |
 
@@ -176,6 +177,9 @@ Paybox stays the way money moves; the app reconciles from the group's exported r
 - **Format:** `.xlsx` with Office Agile encryption: AES-256, SHA-512, 100,000 spin rounds.
   Decrypted **in the admin's browser**, so the password and raw file never reach the server.
   Fallback: the admin saves it as CSV and uploads that.
+- **Decryption cost (M0 spike, 2026-12-21):** about 0.1 s in a desktop browser on a Mac, almost
+  all of it the 100,000 hash rounds. Not measured on a phone; admins import on a desktop. The file's
+  HMAC is checked as well, so a damaged or altered file is reported.
 - **Columns:** `שם`, `פלאפון`, `סוג`, `סכום`, `תאריך`, `הערות`, `שם אפשרות התשלום`,
   `שם תיאור אפשרות התשלום`, `שאלת מנהל`, `תשובת חבר`.
 - **Row types:** `העברה לקבוצה` (money in) and `תשלום מהקבוצה` (money out). The app's own
@@ -256,6 +260,7 @@ apps/hub/        Worker + React, migrations/ (hub_ tables)
 apps/bbq/        Worker + React, migrations/ (bbq_ tables)
 packages/auth/   session check + cookie helpers used by every app (arrives in M1)
 packages/ui/     shared RTL components: header, app switcher, form controls
+packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. the cross-app table-write check
 docs/            this file, DEPLOY.md
 .github/workflows/
@@ -318,13 +323,17 @@ Accounts the owner creates, all personal and never the employer's:
 | M4 | Inventory and budget | Durable stock, movements, budget engine, meat suggestion, event history views |
 | M5 | AI | Post-event recommendations; receipt photo → purchase lines |
 
-**M0 progress (2026-11-07):**
+**M0 progress (2026-12-21):**
 - **Done:** skeleton monorepo, CI, the deploy workflow and local dev.
 - **Shared database, proven locally:** the hub's and the BBQ app's migrations land in one database,
   each tracked in its own table. Both Workers see the same rows.
+- **In-browser Paybox decryption, proven on an invented export:** `packages/paybox` decrypts a file
+  encrypted by an independent tool (msoffcrypto-tool) with Paybox's settings, byte for byte, in Node
+  and in the browser. The dev-only page `/dev/paybox` in the BBQ app (`npm run dev:bbq`) opens a
+  file and shows its rows. Opening a real export there is the last check.
 - **Remaining:**
   - the first real deploy, which also proves the shared database on Cloudflare (needs the account; docs/DEPLOY.md)
-  - in-browser Paybox decryption
+  - open a real Paybox export on `/dev/paybox` (the owner, who has the password)
   - one email code (needs the domain and Resend)
 
 ## 14. Open decisions
