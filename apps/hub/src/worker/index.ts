@@ -1,9 +1,9 @@
-import { Hono } from 'hono';
-import { health } from './health';
+import { createApp } from './app';
+import { authSecret } from './config';
+import { mailerFor } from './mail';
 
-// Only /api/* reaches the Worker; every other path serves the React app (see wrangler.jsonc).
-const app = new Hono<{ Bindings: Env }>().basePath('/api');
-
-app.route('/health', health);
-
-export default app;
+export default createApp({
+  mailer: mailerFor,
+  authSecret,
+  now: () => new Date(),
+});

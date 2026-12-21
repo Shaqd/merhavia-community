@@ -5,6 +5,12 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  "vars": {
+    // The session cookie is set on this parent domain, so every app under it shares the sign-in.
+    // Requests from any other host (localhost, tests) get a host-only cookie. Changes with the
+    // workers.dev subdomain, and becomes the community's own domain once it is bought.
+    "COOKIE_DOMAIN": "dahan-eldad.workers.dev"
+  },
   "assets": {
     // The React app is served for every path except /api, which the Worker handles.
     "not_found_handling": "single-page-application",

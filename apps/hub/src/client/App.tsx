@@ -1,34 +1,36 @@
 import { AppHeader } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
+import { api, type User } from './api';
+import { Home } from './Home';
+import { SignIn } from './SignIn';
 
-type Health = { app: string; tables: { hub_users: number } };
+type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'signed-out' } | { kind: 'signed-in'; user: User };
 
 export function App() {
-  const [health, setHealth] = useState<Health | 'error' | null>(null);
+  const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
-    fetch('/api/health')
-      .then((res) => (res.ok ? (res.json() as Promise<Health>) : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then(setHealth, () => setHealth('error'));
+    api.session().then((result) => {
+      if (result.ok) setState({ kind: 'signed-in', user: result.data.user });
+      else setState({ kind: result.error === 'signed-out' ? 'signed-out' : 'error' });
+    });
   }, []);
 
   return (
     <>
       <AppHeader title="Merhavia Community" />
-      <main className="mx-auto max-w-xl p-4">
-        <p>Under construction.</p>
-        <p className="mt-2 text-sm text-stone-500">{statusText(health)}</p>
+      <main className="p-4">
+        {state.kind === 'loading' && <p className="text-sm text-stone-500">Loading…</p>}
+        {state.kind === 'error' && (
+          <p role="alert" className="text-sm text-red-700">
+            Can't reach the server. Reload the page to try again.
+          </p>
+        )}
+        {state.kind === 'signed-out' && <SignIn onSignedIn={(user) => setState({ kind: 'signed-in', user })} />}
+        {state.kind === 'signed-in' && (
+          <Home user={state.user} onSignedOut={() => setState({ kind: 'signed-out' })} />
+        )}
       </main>
     </>
   );
-}
-
-function statusText(health: Health | 'error' | null): string {
-  if (health === null) return 'Checking the database connection…';
-  if (health === 'error') return 'No database connection.';
-  return `Connected to the database · ${count(health.tables.hub_users, 'user')}`;
-}
-
-function count(n: number, noun: string): string {
-  return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }
