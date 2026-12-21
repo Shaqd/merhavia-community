@@ -1,6 +1,6 @@
 import { APPS, isAppId } from '@merhavia/auth';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, type NewLink, type Person, type Role, type User } from './api';
+import { api, type BackupInfo, type NewLink, type Person, type Role, type User } from './api';
 import { ErrorText, errorMessage, formatPhone, INPUT, PageLink, PRIMARY, SECONDARY } from './ui';
 
 // Hub admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
@@ -47,6 +47,7 @@ export function People({ me }: { me: User }) {
           Add person
         </button>
       </div>
+      <BackupStatus />
 
       {panel.kind !== 'none' && (
         <PersonForm
@@ -296,4 +297,37 @@ function roleOf(person: Person | null, app: string): Role | null {
 function accessText(person: Person): string {
   const parts = person.memberships.map((m) => `${isAppId(m.app) ? APPS[m.app].name : m.app} ${m.role}`);
   return parts.length > 0 ? parts.join(', ') : '—';
+}
+
+// The nightly backup can fail without anyone noticing, so admins see when the last one ran.
+const BACKUP_STALE_HOURS = 48;
+
+function BackupStatus() {
+  const [status, setStatus] = useState<{ latest: BackupInfo | null; stale: boolean } | null>(null);
+
+  useEffect(() => {
+    api.latestBackup().then((result) => {
+      if (!result.ok) return;
+      const { latest } = result.data;
+      const age = latest ? Date.now() - Date.parse(latest.takenAt) : 0;
+      setStatus({ latest, stale: age > BACKUP_STALE_HOURS * 3600 * 1000 });
+    });
+  }, []);
+
+  if (status === null) return null;
+  const { latest, stale } = status;
+  if (latest === null) {
+    return <p className="mt-1 text-sm text-stone-600">No backups yet. One runs every night at 01:30 UTC.</p>;
+  }
+  const when = new Date(latest.takenAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+  const size = `${Math.max(1, Math.round(latest.bytes / 1024))} KB`;
+  return stale ? (
+    <p role="alert" className="mt-1 text-sm text-red-700">
+      The last backup is from {when}. Backups run nightly, so check the hub Worker's logs (docs/DEPLOY.md).
+    </p>
+  ) : (
+    <p className="mt-1 text-sm text-stone-600">
+      Last backup: {when} · {size}
+    </p>
+  );
 }

@@ -44,10 +44,11 @@ then a **football predictions app** (major national-team tournaments) later.
              ┌──────▼──────┐
              │ one D1 DB   │   hub_*   bbq_*   football_*
              └─────────────┘
-       R2: receipt photos, backups
+       KV: nightly backups · R2: receipt photos (later)
 ```
 
-- **Hosting: Cloudflare, free plan.** Workers run the code, D1 (SQLite) holds the data, R2 holds files.
+- **Hosting: Cloudflare, free plan.** Workers run the code, D1 (SQLite) holds the data, Workers KV
+  holds the nightly backups, and R2 will hold files.
   Nothing sleeps, so there are no cold-start delays after idle months.
 - **Runtime separation.** Each app is its own Worker on its own subdomain. Deploying or breaking one
   app never touches another.
@@ -78,8 +79,11 @@ then a **football predictions app** (major national-team tournaments) later.
 
 - **Workers: 100,000 requests/day and 10 ms CPU per request.** Anything CPU-heavy runs in the
   browser instead: Paybox file decryption, football win-chance simulations.
-- **Scheduled triggers: 5 per account, shared by all apps.** Prefer GitHub Actions schedules for
-  maintenance jobs.
+- **Scheduled triggers: 5 per account, shared by all apps.** The hub's nightly backup uses one.
+  GitHub Actions schedules suit other maintenance jobs, but in a public repo GitHub turns them off
+  after 60 days without activity, so a job that must keep running belongs on a Worker cron.
+- **Workers KV: 1 GB in all, 25 MiB per value, 1,000 writes a day.** No payment method needed,
+  unlike R2.
 - **D1: 500 MB per database, 10 databases, 7-day Time Travel (point-in-time restore).**
   Since 2026-09-01, queries fail for the rest of the day once the daily row read or write limit is
   hit. Use indexes; our volume is a tiny fraction of the limit.
@@ -314,7 +318,18 @@ The repo uses npm workspaces. The football app joins later as `apps/football/`.
 ## 11. Backups
 
 1. **D1 Time Travel** undoes any mistake from the last 7 days.
-2. **A nightly scheduled job** exports the database and stores it in R2 for 90 days.
+2. **A nightly backup** of the whole database, every app's tables, kept 90 days.
+   - A cron on the hub Worker (01:30 UTC) writes a SQL dump to the Workers KV namespace
+     `merhavia-backups`, one key per day (`d1/2026-12-22.sql`), set to expire after 90 days.
+   - KV rather than R2, because R2 needs a payment method on the account (decided 2026-12-21).
+     A Worker cron rather than GitHub Actions, which turns schedules off in quiet public repos.
+   - The dump rebuilds the database into an empty one with `wrangler d1 execute --file`
+     (docs/DEPLOY.md). Tests restore one and compare every row.
+   - The People page shows when the last backup ran, in red after two days, because a failed
+     cron otherwise shows only in Cloudflare's logs.
+   - **Limits.** The dump costs about 1 ms of CPU per 1,000 rows, and the free plan allows 10 ms
+     per run, so it fits until the database reaches a few thousand rows. Each backup must stay
+     under 25 MiB, and 90 of them under 1 GB. Past those, move to Workers Paid or to D1's own export.
 3. **A periodic encrypted copy is kept outside Cloudflare,** in case the account itself is lost.
    Destination is still open.
 
@@ -324,7 +339,7 @@ Backups must be in place before any real people are imported.
 
 | Item | Per year |
 |---|---|
-| Cloudflare Workers, D1, R2 (free plan) | $0 |
+| Cloudflare Workers, D1, KV (free plan) | $0 |
 | Domain (Cloudflare Registrar, at cost) | ~$10–15 |
 | Resend (free plan) | $0 |
 | Claude API for app features (post-event report, receipts) | ~$5 |
@@ -362,7 +377,7 @@ Accounts the owner creates, all personal and never the employer's:
   checked out.
 - **Remaining:** one email code (needs the domain and Resend).
 
-**M1 progress (2026-12-21):** planned as five PRs.
+**M1 progress (2026-12-21):** planned as five PRs; 1, 2, 3 and 5 are done, and 4 waits for the domain.
 1. **Sign-in, done:** phone number → code by email → a session cookie, sign-out, and
    `packages/auth`. Locally the code is printed in the terminal. The deployed hub answers "email
    unavailable" until Resend is set up.
@@ -371,13 +386,16 @@ Accounts the owner creates, all personal and never the employer's:
 3. **The BBQ app requires sign-in, done:** its API checks the session and BBQ access through
    `packages/auth`, and its page sends signed-out people to the hub and back.
 4. Email through Resend (needs the domain; finishes M0's last item too).
-5. The nightly backup to R2.
+5. **The nightly backup, done:** to Workers KV rather than R2 (no payment method needed), with the
+   last backup's time on the People page (§11).
 
 ## 14. Open decisions
 
 - **AI review on PRs:** a Claude review step, a public repo with free tools, or none. Parked.
 - **Domain name:** the owner buys it. Name the community, not the BBQ, in Latin letters.
 - **Off-Cloudflare backup destination.**
+- **Where receipt photos go:** R2 needs a payment method on the Cloudflare account (found
+  2026-12-21, when backups went to KV instead).
 - **Whether to backfill past events** from the Paybox history report.
 - **Cancellation rules** after paying (refunds through Paybox).
 - **Hebrew names** for the hub and the apps.
