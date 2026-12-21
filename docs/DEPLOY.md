@@ -12,7 +12,21 @@ To deploy without a merge, open **Actions → Deploy → Run workflow** and pick
 Until the one-time setup below is done, the workflow runs the checks and then skips the deploy,
 with a notice saying why.
 
+## Where the apps run
+
+First deployed on 2026-12-21:
+
+| App | Address |
+|---|---|
+| Hub | https://merhavia-hub.dahan-eldad.workers.dev |
+| BBQ | https://merhavia-bbq.dahan-eldad.workers.dev |
+
+Each app's `/api/health` lists the tables it can see. These addresses change when the
+workers.dev subdomain changes, and move to the community's own domain once it is bought.
+
 ## One-time setup
+
+Done on 2026-12-21. Kept here in case the account or the repo is ever set up again.
 
 Use the personal Cloudflare account. Never use an employer's.
 
@@ -40,16 +54,32 @@ Use the personal Cloudflare account. Never use an employer's.
 3. **Add two GitHub secrets.** In the repo, go to Settings → Secrets and variables → Actions → New
    repository secret, and add:
    - `CLOUDFLARE_API_TOKEN`: the token from step 2
-   - `CLOUDFLARE_ACCOUNT_ID`: shown on the dashboard's Workers & Pages overview
+   - `CLOUDFLARE_ACCOUNT_ID`: shown under Account details on the dashboard's Workers & Pages
+     overview
 
-4. **Pick the workers.dev subdomain** under Workers & Pages, if Cloudflare asks for one.
+4. **Open Workers & Pages in the dashboard once.** The account needs a workers.dev subdomain before
+   anything can deploy. Without one, the deploy jobs fail with "You need to register a workers.dev
+   subdomain", because CI can't answer wrangler's prompt to create one. On this account,
+   `dahan-eldad.workers.dev` appeared under Account details the first time the Workers & Pages
+   overview was opened. The pencil next to it changes the name, and every app moves to the new one.
 
-5. **Merge the PR that sets the database id.** The deploy then runs, and each app answers at
-   `https://merhavia-<app>.<subdomain>.workers.dev`.
+5. **Merge the PR that sets the database id, after steps 3 and 4.** The deploy then runs, and each
+   app answers at `https://merhavia-<app>.<subdomain>.workers.dev`. A merge before the secrets exist
+   only skips the deploy: run it by hand from the Actions tab afterwards.
 
    Check `https://merhavia-bbq.<subdomain>.workers.dev/api/health`. It should report both
    `hub_users` and `bbq_events`, which proves that two Workers with separate migration tracking
    share one database.
+
+## When a deploy fails
+
+- **"Deploy skipped: the CLOUDFLARE_API_TOKEN secret is not set yet"** is a notice, not a failure.
+  Add the secret, then run **Actions → Deploy → Run workflow**.
+- **"You need to register a workers.dev subdomain"**: do step 4, then **Re-run failed jobs** on that
+  run. The migrations already applied are not applied again.
+- **Anything else in a deploy job**: the migrations ran before it, so the database may already have
+  the new tables while the old code still runs. New migrations only add tables and columns, so the
+  old code keeps working; fix the cause and re-run.
 
 ## Migrations
 
@@ -57,7 +87,7 @@ Use the personal Cloudflare account. Never use an employer's.
   `bbq_migrations`), set in its `wrangler.jsonc`.
 - New migrations only add tables or columns. Renames and drops come in a later PR, once no deployed
   code uses the old shape (docs/DESIGN.md §10).
-- The `0001_*` files may still be edited until the first deploy applies them. After that, change
-  the schema only by adding a new file.
+- The first deploy applied the `0001_*` files on 2026-12-21. Never edit an applied migration;
+  change the schema only by adding a new file.
 
 Apply one app's migrations by hand with `npm run db:migrate:remote -w apps/<app>`.

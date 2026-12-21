@@ -55,7 +55,8 @@ then a **football predictions app** (major national-team tournaments) later.
   - Table prefixes (`hub_`, `bbq_`, `football_`) replace schemas, which SQLite doesn't have.
   - Each app has its own migrations folder and its own migrations-tracking table, via wrangler's
     per-binding `migrations_dir` / `migrations_table` settings. Both keys are documented. Cloudflare's
-    docs don't cover two Workers sharing one database this way, so the M0 spike proves it.
+    docs don't cover two Workers sharing one database this way, so M0 proved it, locally and then
+    on Cloudflare (2026-12-21).
   - Apps read `hub_` tables but write only their own. Only the hub writes people and sessions.
     A CI check enforces this.
   - An app's tables can be moved into their own database later if ever needed.
@@ -326,15 +327,16 @@ Accounts the owner creates, all personal and never the employer's:
 
 **M0 progress (2026-12-21):**
 - **Done:** skeleton monorepo, CI, the deploy workflow and local dev.
-- **Shared database, proven locally:** the hub's and the BBQ app's migrations land in one database,
-  each tracked in its own table. Both Workers see the same rows.
+- **First deploy (2026-12-21):** the hub and the BBQ app run on `*.dahan-eldad.workers.dev`
+  (docs/DEPLOY.md lists the addresses).
+- **Shared database, proven locally and on Cloudflare:** the hub's and the BBQ app's migrations land
+  in one database, each tracked in its own table. Both Workers see the same rows: the deployed BBQ
+  app's `/api/health` reports the hub's `hub_users` table and its own `bbq_events`.
 - **In-browser Paybox decryption, proven:** `packages/paybox` decrypts a file encrypted by an
   independent tool (msoffcrypto-tool) with Paybox's settings, byte for byte, in Node and in the
   browser. A real export opened on the dev-only page `/dev/paybox` (`npm run dev:bbq`), and its HMAC
   checked out.
-- **Remaining:**
-  - the first real deploy, which also proves the shared database on Cloudflare (needs the account; docs/DEPLOY.md)
-  - one email code (needs the domain and Resend)
+- **Remaining:** one email code (needs the domain and Resend).
 
 ## 14. Open decisions
 
