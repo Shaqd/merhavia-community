@@ -28,6 +28,10 @@ npm run dev:bbq             # http://localhost:5174
 To sign in locally, use a seeded number such as `050-000-0001`. No email is sent: the code is
 printed in the terminal running `npm run dev:hub`, under `[dev email]`.
 
+`050-000-0001` is a hub admin, so **Manage people** (`/admin`) works for it. Add someone there and
+open their invite link to try an invite; its confirmation code goes to the same terminal.
+`npm run admin:create` (docs/DEPLOY.md) prints a one-time sign-in link without any code.
+
 All apps share one local database in `.wrangler/state/`, as they share one database in production.
 When running two apps at once, start the second only after the first is up. If both start at the
 same moment, one can fail with `SQLITE_BUSY`.

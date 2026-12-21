@@ -1,7 +1,7 @@
+import { APPS, isAppId, roleIn } from '@merhavia/auth';
 import { useState } from 'react';
 import { api, type User } from './api';
-
-const APP_NAMES: Record<string, string> = { hub: 'Community hub', bbq: 'BBQ' };
+import { CARD, formatPhone, PageLink, PRIMARY, SECONDARY } from './ui';
 
 export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -17,13 +17,13 @@ export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => voi
   }
 
   return (
-    <section className="mx-auto mt-6 flex max-w-sm flex-col gap-4 rounded-lg border border-stone-200 bg-white p-5">
+    <section className={`${CARD} flex flex-col gap-4`}>
       <div>
         <h2 className="text-xl font-semibold">
           Hi, <bdi>{user.displayName}</bdi>
         </h2>
         <p className="mt-1 text-sm text-stone-600">
-          <bdi>{user.phone}</bdi> · <bdi>{user.email}</bdi>
+          <bdi>{formatPhone(user.phone)}</bdi> · <bdi>{user.email}</bdi>
         </p>
       </div>
 
@@ -35,13 +35,19 @@ export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => voi
           <ul className="mt-1 list-disc ps-5 text-sm">
             {user.memberships.map((m) => (
               <li key={m.app}>
-                {APP_NAMES[m.app] ?? m.app}
+                {isAppId(m.app) ? APPS[m.app].name : m.app}
                 {m.role === 'admin' && <span className="text-stone-500"> (admin)</span>}
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {roleIn(user, 'hub') === 'admin' && (
+        <PageLink to="/admin" className={`${PRIMARY} self-start`}>
+          Manage people
+        </PageLink>
+      )}
 
       {error && (
         <p role="alert" className="text-sm text-red-700">
@@ -52,7 +58,7 @@ export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => voi
         type="button"
         onClick={signOut}
         disabled={busy}
-        className="self-start rounded border border-stone-300 px-4 py-2 text-sm disabled:opacity-60"
+        className={`${SECONDARY} self-start`}
       >
         {busy ? 'Signing out…' : 'Sign out'}
       </button>

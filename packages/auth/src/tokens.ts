@@ -1,4 +1,6 @@
-// Session tokens: 32 random bytes in the cookie, their SHA-256 in hub_sessions.
+// Session tokens: 32 random bytes in the cookie, their SHA-256 in hub_sessions. One-time links use
+// the same tokens.
+// No imports: apps/hub/scripts/create-admin.ts runs this file directly under Node.
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 

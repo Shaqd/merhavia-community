@@ -124,10 +124,22 @@ then a **football predictions app** (major national-team tournaments) later.
     `localhost`, which every dev port shares.
   - Every app on the domain can see this cookie, so only trusted apps are hosted there.
 - **Onboarding works through admin invite links.**
-  1. An admin creates the person (name and phone).
-  2. The admin sends an invite link on WhatsApp.
+  1. An admin adds the person (name, phone and app access) on the hub's People page (`/admin`).
+  2. The admin sends the invite link on WhatsApp: the page opens a message to the person's number.
   3. The person enters their email, confirms it with a code, and is signed in.
-- **Fallback.** An admin can create a one-time sign-in link when email fails.
+
+  An invite lasts 7 days, and a new one replaces the old.
+- **Fallback.** An admin can create a one-time sign-in link when email fails. It works once,
+  within 24 hours, and needs neither email nor `AUTH_SECRET`.
+- **Links look like `/link#<token>`.** The token sits in the URL fragment, which browsers never
+  send to the server, so it stays out of logs and link previews can't use it up. The page posts
+  it. As with sessions, `hub_one_time_links` stores only the token's SHA-256, and only a person's
+  newest link of each kind works.
+- **The first admin** comes from `npm run admin:create` (docs/DEPLOY.md), which makes someone a hub
+  admin and prints a sign-in link. It needs Cloudflare access, so the web can't reach it, and it is
+  also the way back in if every admin is locked out.
+- **Admins can't lock the hub out.** They can't disable themselves or drop their own hub admin
+  role, so at least one admin always remains. Disabling someone signs them out everywhere.
 - **Deliverability.** SPF, DKIM and DMARC are set up on the domain, and the code screen says "check
   your spam folder".
 - **No passwords,** so no password hashing and no CPU-limit concern.
@@ -249,7 +261,8 @@ the group, they help the import: e.g. a fixed ₪70 option, or the question "for
 ## 8. Data model (first cut)
 
 Hub:
-- `hub_users`, `hub_app_memberships`, `hub_sessions`, `hub_login_codes`, `hub_invites`
+- `hub_users`, `hub_app_memberships`, `hub_sessions`, `hub_login_codes`, `hub_one_time_links`
+  (invite and sign-in links)
 
 BBQ:
 - **Events and items:** `bbq_events`, `bbq_catalog_items`, `bbq_event_items`, `bbq_bring_assignments`
@@ -347,7 +360,8 @@ Accounts the owner creates, all personal and never the employer's:
 1. **Sign-in, done:** phone number → code by email → a session cookie, sign-out, and
    `packages/auth`. Locally the code is printed in the terminal. The deployed hub answers "email
    unavailable" until Resend is set up.
-2. Invites, admin pages and the one-time sign-in link, plus a way to create the first admin.
+2. **Invites and admin pages, done:** the People page (add, edit, disable, app access), invite
+   links sent on WhatsApp, one-time sign-in links, and `npm run admin:create` for the first admin.
 3. The BBQ app requires sign-in and checks membership through `packages/auth`.
 4. Email through Resend (needs the domain; finishes M0's last item too).
 5. The nightly backup to R2.

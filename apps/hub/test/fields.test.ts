@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { maskEmail, normalizePhone } from '../src/worker/phone';
+import { maskEmail, normalizeEmail, normalizeName, normalizePhone } from '../src/worker/fields';
 
 describe('normalizePhone', () => {
   it('turns the usual ways of typing an Israeli mobile number into E.164', () => {
@@ -35,5 +35,29 @@ describe('maskEmail', () => {
     expect(maskEmail('eldad@example.com')).toBe('el•••@example.com');
     expect(maskEmail('ab@example.org')).toBe('a•••@example.org');
     expect(maskEmail('a@example.org')).toBe('a•••@example.org');
+  });
+});
+
+describe('normalizeName', () => {
+  it('trims and collapses spaces', () => {
+    expect(normalizeName('  דנה   לוי ')).toBe('דנה לוי');
+  });
+
+  it('rejects empty and overlong names', () => {
+    expect(normalizeName('   ')).toBeNull();
+    expect(normalizeName('א'.repeat(60))).toBe('א'.repeat(60));
+    expect(normalizeName('א'.repeat(61))).toBeNull();
+  });
+});
+
+describe('normalizeEmail', () => {
+  it('trims and lower-cases', () => {
+    expect(normalizeEmail('  Dana.Levi@Example.COM ')).toBe('dana.levi@example.com');
+  });
+
+  it('rejects what is not an email address', () => {
+    for (const typed of ['', 'dana', 'dana@', '@example.com', 'dana@example', 'da na@example.com', 'a@b@example.com']) {
+      expect([typed, normalizeEmail(typed)]).toEqual([typed, null]);
+    }
   });
 });

@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { NotConfiguredError } from './config';
 import { health } from './health';
+import { linkRoutes } from './links/routes';
 import { MailUnavailableError, type Mailer } from './mail';
+import { peopleRoutes } from './people/routes';
 import { signInRoutes } from './sign-in/routes';
 
 /** What the routes need from outside: index.ts passes the real ones, tests pass fakes. */
@@ -16,6 +18,8 @@ export function createApp(deps: Deps) {
   const app = new Hono<{ Bindings: Env }>().basePath('/api');
   app.route('/health', health);
   app.route('/', signInRoutes(deps));
+  app.route('/', linkRoutes(deps));
+  app.route('/', peopleRoutes(deps));
 
   app.onError((error, c) => {
     if (error instanceof MailUnavailableError) return c.json({ error: 'email-unavailable' }, 503);

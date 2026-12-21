@@ -60,7 +60,7 @@ beforeEach(async () => {
   mailWorks = true;
   sent.length = 0;
   await env.DB.batch(
-    ['hub_sessions', 'hub_login_codes', 'hub_app_memberships', 'hub_users'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
+    ['hub_one_time_links', 'hub_sessions', 'hub_login_codes', 'hub_app_memberships', 'hub_users'].map((t) => env.DB.prepare(`DELETE FROM ${t}`)),
   );
   const user = env.DB.prepare('INSERT INTO hub_users (id, display_name, phone, email, status) VALUES (?, ?, ?, ?, ?)');
   const member = env.DB.prepare('INSERT INTO hub_app_memberships (user_id, app, role) VALUES (?, ?, ?)');
