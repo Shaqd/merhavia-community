@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  APPS,
   cookieDomainFor,
   expiredSessionCookie,
   hashToken,
   isoSeconds,
+  isAppId,
   isSessionToken,
   newSessionToken,
   readCookie,
+  roleIn,
   sessionCookie,
 } from '../src/index';
 
@@ -69,5 +72,21 @@ describe('cookieDomainFor', () => {
 describe('isoSeconds', () => {
   it('matches the tables’ strftime format', () => {
     expect(isoSeconds(new Date('2026-12-21T13:40:26.789Z'))).toBe('2026-12-21T13:40:26Z');
+  });
+});
+
+describe('apps and roles', () => {
+  it('knows the apps on the domain, and nothing inherited from Object', () => {
+    expect(Object.keys(APPS)).toEqual(['hub', 'bbq']);
+    expect(isAppId('bbq')).toBe(true);
+    expect(isAppId('football')).toBe(false);
+    expect(isAppId('toString')).toBe(false);
+  });
+
+  it("reads a person's role in an app", () => {
+    const user = { memberships: [{ app: 'hub', role: 'admin' as const }, { app: 'bbq', role: 'member' as const }] };
+    expect(roleIn(user, 'hub')).toBe('admin');
+    expect(roleIn(user, 'bbq')).toBe('member');
+    expect(roleIn(user, 'football')).toBeNull();
   });
 });

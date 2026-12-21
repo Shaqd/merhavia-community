@@ -1,28 +1,8 @@
-import {
-  cookieDomainFor,
-  expiredSessionCookie,
-  getSignedInUser,
-  readCookie,
-  SESSION_COOKIE,
-  sessionCookie,
-} from '@merhavia/auth';
+import { expiredSessionCookie, getSignedInUser, readCookie, SESSION_COOKIE } from '@merhavia/auth';
 import { Hono, type Context } from 'hono';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { Deps } from '../app';
-import { readJsonBody, stringField } from '../http';
+import { cookieDomainOf, fail, readJsonBody, signedIn, stringField } from '../http';
 import { requestSignInCode, signOut, verifySignInCode, type SignInContext } from './service';
-
-const STATUS: Record<string, ContentfulStatusCode> = {
-  'invalid-phone': 400,
-  'invalid-code': 400,
-  'wrong-code': 400,
-  'no-code': 400,
-  'unknown-phone': 404,
-  'not-active': 403,
-  'too-many-codes': 429,
-  'too-many-attempts': 429,
-  'daily-limit': 429,
-};
 
 export function signInRoutes(deps: Deps) {
   const context = (c: Context<{ Bindings: Env }>): SignInContext => ({
@@ -31,7 +11,6 @@ export function signInRoutes(deps: Deps) {
     secret: deps.authSecret(c.env),
     now: deps.now(),
   });
-  const cookieDomain = (c: Context<{ Bindings: Env }>) => cookieDomainFor(new URL(c.req.url).host, c.env.COOKIE_DOMAIN);
 
   return (
     new Hono<{ Bindings: Env }>()
@@ -39,24 +18,19 @@ export function signInRoutes(deps: Deps) {
       .post('/sign-in/code', async (c) => {
         const body = await readJsonBody(c);
         const phone = body && stringField(body, 'phone');
-        if (phone === null) return c.json({ error: 'invalid-phone' }, 400);
+        if (phone === null) return fail(c, { error: 'invalid-phone' });
         const result = await requestSignInCode(context(c), phone);
-        return result.ok ? c.json({ maskedEmail: result.maskedEmail }) : c.json({ error: result.error }, STATUS[result.error]);
+        return result.ok ? c.json({ maskedEmail: result.maskedEmail }) : fail(c, result);
       })
       // Step 2: phone number and code in, session cookie out.
       .post('/sign-in/verify', async (c) => {
         const body = await readJsonBody(c);
         const phone = body && stringField(body, 'phone');
         const code = body && stringField(body, 'code');
-        if (phone === null || code === null) return c.json({ error: 'invalid-code' }, 400);
-        const result = await verifySignInCode(context(c), phone, code);
-        if (!result.ok) {
-          const body = 'attemptsLeft' in result ? { error: result.error, attemptsLeft: result.attemptsLeft } : { error: result.error };
-          return c.json(body, STATUS[result.error]);
-        }
-        c.header('Set-Cookie', sessionCookie(result.sessionToken, cookieDomain(c)));
-        const user = await getSignedInUser(c.env.DB, `${SESSION_COOKIE}=${result.sessionToken}`, deps.now());
-        return c.json({ user });
+        if (phone === null || code === null) return fail(c, { error: 'invalid-code' });
+        const ctx = context(c);
+        const result = await verifySignInCode(ctx, phone, code);
+        return result.ok ? signedIn(c, result.sessionToken, ctx.now) : fail(c, result);
       })
       // Who is signed in on this device.
       .get('/session', async (c) => {
@@ -67,7 +41,7 @@ export function signInRoutes(deps: Deps) {
       .delete('/session', async (c) => {
         const token = readCookie(c.req.header('cookie'), SESSION_COOKIE);
         if (token) await signOut(c.env.DB, token);
-        c.header('Set-Cookie', expiredSessionCookie(cookieDomain(c)));
+        c.header('Set-Cookie', expiredSessionCookie(cookieDomainOf(c)));
         return c.body(null, 204);
       })
   );

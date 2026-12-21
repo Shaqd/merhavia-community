@@ -1,5 +1,5 @@
 // Every app shares one database but writes only its own tables (docs/DESIGN.md §3): the BBQ app
-// may read hub_users, but only the hub writes it. This check scans each app's source and
+// may read hub_users, but only the hub writes it. This check scans each app's source, scripts and
 // migrations, and the shared packages, for SQL that writes rows or changes tables, and fails when
 // the target belongs to another app. In migrations it also fails on tables without the app's prefix.
 //
@@ -83,6 +83,7 @@ function collectFiles(root: string, appNames: string[]): SourceFile[] {
   });
   const apps = appNames.flatMap((app) => [
     ...listFiles(join(root, 'apps', app, 'src')).map((p) => read(p, app, false)),
+    ...listFiles(join(root, 'apps', app, 'scripts')).map((p) => read(p, app, false)),
     ...listFiles(join(root, 'apps', app, 'migrations')).map((p) => read(p, app, true)),
   ]);
   const packages = listDirs(join(root, 'packages')).flatMap((pkg) =>

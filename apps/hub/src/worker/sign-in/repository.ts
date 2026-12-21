@@ -14,6 +14,7 @@ export type UserRow = {
 
 export type CodeRow = {
   id: number;
+  email: string;
   codeHash: string;
   attempts: number;
   expiresAt: string;
@@ -57,7 +58,7 @@ export async function insertCode(
 export async function latestCode(db: D1Database, userId: number, purpose: CodePurpose): Promise<CodeRow | null> {
   return db
     .prepare(
-      `SELECT id, code_hash AS codeHash, attempts, expires_at AS expiresAt, used_at AS usedAt
+      `SELECT id, email, code_hash AS codeHash, attempts, expires_at AS expiresAt, used_at AS usedAt
          FROM hub_login_codes WHERE user_id = ? AND purpose = ?
         ORDER BY created_at DESC, id DESC LIMIT 1`,
     )

@@ -86,8 +86,27 @@ Generate the value on your own machine and pipe it straight in, so nobody ever s
 openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET --name merhavia-hub
 ```
 
-Until it is set, the deployed hub answers sign-in requests with `not-configured`. Changing it
-later only invalidates codes already sent; sessions stay valid.
+Until it is set, the deployed hub answers sign-in codes and invite confirmations with
+`not-configured`. One-time sign-in links don't need it. Changing it later only invalidates codes
+already sent; sessions and links stay valid.
+
+## The first admin
+
+Nobody can invite the first admin, so a script makes them one and prints a one-time sign-in link,
+which needs no email. Run it on your own machine, with wrangler signed in to the personal account:
+
+```bash
+npm run admin:create -- --remote --name "Your name" --phone 050-123-4567 --email you@example.com
+```
+
+The link works once, within 24 hours. Open it yourself: anyone who has it can sign in as you.
+
+The same command is the way back in if every admin is locked out. If someone already has that
+phone number, they become an active hub admin with the given name and email, and keep their other
+app access. Without `--remote`, it writes to the local database instead.
+
+After that, **Manage people** in the hub adds everyone else and makes their invite links. Accepting
+an invite needs email, so until Resend is set up (M1), invites can be made but not accepted.
 
 ## When a deploy fails
 

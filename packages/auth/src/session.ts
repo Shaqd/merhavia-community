@@ -13,6 +13,11 @@ export type SignedInUser = {
   memberships: Membership[];
 };
 
+/** The person's role in `app`, or null if they have no access to it. */
+export function roleIn(user: Pick<SignedInUser, 'memberships'>, app: string): Role | null {
+  return user.memberships.find((m) => m.app === app)?.role ?? null;
+}
+
 /**
  * The slice of D1 this package uses, so it doesn't depend on any app's generated types. An app
  * passes its `env.DB`. Only reads: shared packages write no tables (docs/DESIGN.md §3).
