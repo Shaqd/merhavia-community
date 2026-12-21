@@ -14,9 +14,9 @@ export function App() {
 
   return (
     <>
-      <AppHeader title="על האש" />
+      <AppHeader title="BBQ" />
       <main className="mx-auto max-w-xl p-4">
-        <p>האתר בבנייה.</p>
+        <p>Under construction.</p>
         <p className="mt-2 text-sm text-stone-500">{statusText(health)}</p>
       </main>
     </>
@@ -24,7 +24,11 @@ export function App() {
 }
 
 function statusText(health: Health | 'error' | null): string {
-  if (health === null) return 'בודק חיבור למסד הנתונים…';
-  if (health === 'error') return 'אין חיבור למסד הנתונים.';
-  return `מחובר למסד הנתונים · ${health.tables.bbq_events} אירועים · ${health.tables.hub_users} משתמשים`;
+  if (health === null) return 'Checking the database connection…';
+  if (health === 'error') return 'No database connection.';
+  return `Connected to the database · ${count(health.tables.bbq_events, 'event')} · ${count(health.tables.hub_users, 'user')}`;
+}
+
+function count(n: number, noun: string): string {
+  return `${n} ${noun}${n === 1 ? '' : 's'}`;
 }
