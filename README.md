@@ -39,6 +39,7 @@ npm run typecheck && npm run lint && npm run check:table-writes && npm test && n
 apps/hub/        sign-in and people: Worker (Hono) + React, migrations/ for hub_* tables
 apps/bbq/        the BBQ app: Worker (Hono) + React, migrations/ for bbq_* tables
 packages/ui/     shared right-to-left React components
+packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. that each app writes only its own tables
 docs/            design and deploy notes
 ```
