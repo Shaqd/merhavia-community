@@ -20,9 +20,13 @@ You need Node 24. No Cloudflare account is needed to work locally.
 ```bash
 npm install                 # also generates each app's Worker types
 npm run db:migrate:local    # creates the local database: hub tables, then BBQ tables
+npm run db:seed:local       # adds invented people to sign in as (apps/hub/dev/seed.sql)
 npm run dev:hub             # http://localhost:5173
 npm run dev:bbq             # http://localhost:5174
 ```
+
+To sign in locally, use a seeded number such as `050-000-0001`. No email is sent: the code is
+printed in the terminal running `npm run dev:hub`, under `[dev email]`.
 
 All apps share one local database in `.wrangler/state/`, as they share one database in production.
 When running two apps at once, start the second only after the first is up. If both start at the
@@ -39,6 +43,7 @@ npm run typecheck && npm run lint && npm run check:table-writes && npm test && n
 ```
 apps/hub/        sign-in and people: Worker (Hono) + React, migrations/ for hub_* tables
 apps/bbq/        the BBQ app: Worker (Hono) + React, migrations/ for bbq_* tables
+packages/auth/   session check and cookie helpers every app uses to see who is signed in
 packages/ui/     shared React components
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. that each app writes only its own tables

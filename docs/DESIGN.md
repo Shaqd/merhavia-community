@@ -110,13 +110,18 @@ then a **football predictions app** (major national-team tournaments) later.
   - The page shows a masked address: "we sent a code to el•••@gmail.com".
   - The code is typed into the page. No magic links: on phones, a link opens inside the mail app's
     own browser, so the session would land in the wrong place.
-  - Codes are stored as HMAC hashes, expire after a few minutes, and allow only a few attempts.
+  - Codes are stored as HMAC hashes keyed by the `AUTH_SECRET` secret. A code expires after
+    10 minutes and allows 5 guesses; only the newest code a person was sent counts.
   - Codes go only to known people: sign-in codes to a user's confirmed email, and email-confirmation
-    codes only through a valid invite link. Limits apply per person per hour, plus a daily cap for the
-    whole app, so the form can't be used to spam people.
+    codes only through a valid invite link. Limits: 5 codes per person per hour, and 90 a day for
+    the whole app, below Resend's free 100. So the form can't be used to spam people.
 - **Sessions last 1 year per device.**
   - The cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, set on the parent domain so every app shares it.
-  - Each app checks sessions directly in `hub_sessions`, with no call to the hub.
+  - Each app checks sessions directly in `hub_sessions`, with no call to the hub, through
+    `packages/auth`. The cookie holds a random token; the table stores only its SHA-256.
+  - Until the domain is bought, the parent domain is `dahan-eldad.workers.dev`. workers.dev is on
+    the public suffix list, so browsers accept a cookie for it. Locally the cookie is host-only on
+    `localhost`, which every dev port shares.
   - Every app on the domain can see this cookie, so only trusted apps are hosted there.
 - **Onboarding works through admin invite links.**
   1. An admin creates the person (name and phone).
@@ -260,7 +265,7 @@ BBQ:
 ```
 apps/hub/        Worker + React, migrations/ (hub_ tables)
 apps/bbq/        Worker + React, migrations/ (bbq_ tables)
-packages/auth/   session check + cookie helpers used by every app (arrives in M1)
+packages/auth/   session check + cookie helpers used by every app
 packages/ui/     shared components: header, app switcher, form controls
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. the cross-app table-write check
@@ -337,6 +342,15 @@ Accounts the owner creates, all personal and never the employer's:
   browser. A real export opened on the dev-only page `/dev/paybox` (`npm run dev:bbq`), and its HMAC
   checked out.
 - **Remaining:** one email code (needs the domain and Resend).
+
+**M1 progress (2026-12-21):** planned as five PRs.
+1. **Sign-in, done:** phone number → code by email → a session cookie, sign-out, and
+   `packages/auth`. Locally the code is printed in the terminal. The deployed hub answers "email
+   unavailable" until Resend is set up.
+2. Invites, admin pages and the one-time sign-in link, plus a way to create the first admin.
+3. The BBQ app requires sign-in and checks membership through `packages/auth`.
+4. Email through Resend (needs the domain; finishes M0's last item too).
+5. The nightly backup to R2.
 
 ## 14. Open decisions
 

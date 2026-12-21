@@ -71,6 +71,24 @@ Use the personal Cloudflare account. Never use an employer's.
    `hub_users` and `bbq_events`, which proves that two Workers with separate migration tracking
    share one database.
 
+## App secrets
+
+Secrets the apps read at runtime are Cloudflare secrets, set once with wrangler while signed in
+to the personal account. Their values never go in the repo or in GitHub.
+
+| App | Secret | What it does |
+|---|---|---|
+| hub | `AUTH_SECRET` | Keys the HMAC that sign-in codes are stored as |
+
+Generate the value on your own machine and pipe it straight in, so nobody ever sees it:
+
+```bash
+openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET --name merhavia-hub
+```
+
+Until it is set, the deployed hub answers sign-in requests with `not-configured`. Changing it
+later only invalidates codes already sent; sessions stay valid.
+
 ## When a deploy fails
 
 - **"Deploy skipped: the CLOUDFLARE_API_TOKEN secret is not set yet"** is a notice, not a failure.
