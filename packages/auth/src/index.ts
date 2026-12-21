@@ -7,7 +7,7 @@ export {
   readCookie,
   sessionCookie,
 } from './cookies';
-export { APPS, isAppId, type AppId } from './apps';
+export { APPS, appAt, appUrl, isAppId, type AppId } from './apps';
 export { getSignedInUser, roleIn, type Membership, type ReadOnlyDatabase, type Role, type SignedInUser } from './session';
 export { isoSeconds } from './time';
 export { hashToken, isSessionToken, newSessionToken, toHex } from './tokens';

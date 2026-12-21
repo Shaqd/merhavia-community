@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPS,
+  appAt,
+  appUrl,
   cookieDomainFor,
   expiredSessionCookie,
   hashToken,
@@ -88,5 +90,33 @@ describe('apps and roles', () => {
     expect(roleIn(user, 'hub')).toBe('admin');
     expect(roleIn(user, 'bbq')).toBe('member');
     expect(roleIn(user, 'football')).toBeNull();
+  });
+});
+
+describe('app addresses', () => {
+  it('are the deployed ones, or the local dev ports', () => {
+    expect(appUrl('bbq', false)).toBe('https://merhavia-bbq.dahan-eldad.workers.dev');
+    expect(appUrl('bbq', true)).toBe('http://localhost:5174');
+  });
+
+  it('name the app a page is on, only for addresses on the apps themselves', () => {
+    expect(appAt('https://merhavia-bbq.dahan-eldad.workers.dev/events/3?x=1#y', false)).toBe('bbq');
+    expect(appAt('https://merhavia-hub.dahan-eldad.workers.dev/', false)).toBe('hub');
+    expect(appAt('http://localhost:5174/', true)).toBe('bbq');
+    for (const url of [
+      'http://localhost:5174/', // a dev address in production
+      'http://merhavia-bbq.dahan-eldad.workers.dev/', // not https
+      'https://merhavia-bbq.dahan-eldad.workers.dev.example.com/',
+      'https://evil.example/https://merhavia-bbq.dahan-eldad.workers.dev',
+      'https://user@evil.example',
+      '//evil.example',
+      'javascript:alert(1)',
+      '/relative',
+      '',
+    ]) {
+      expect([url, appAt(url, false)]).toEqual([url, null]);
+    }
+    expect(appAt('https://merhavia-bbq.dahan-eldad.workers.dev/', true)).toBeNull();
+    expect(appAt('http://localhost:9999/', true)).toBeNull();
   });
 });

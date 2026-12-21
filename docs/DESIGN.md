@@ -123,6 +123,12 @@ then a **football predictions app** (major national-team tournaments) later.
     the public suffix list, so browsers accept a cookie for it. Locally the cookie is host-only on
     `localhost`, which every dev port shares.
   - Every app on the domain can see this cookie, so only trusted apps are hosted there.
+- **Apps send people to the hub to sign in.** An app's API refuses anyone signed out (401) or
+  without access to that app (403), except its `/api/health`. A signed-out page shows a Sign in
+  button to `<hub>/?next=<the app page>`, and the hub sends the person back once they are signed
+  in. A button rather than an automatic redirect, so a cookie that fails to arrive can't cause a
+  loop. The hub follows `next` only to a page on one of the apps in `packages/auth`'s list, so it
+  can't be used to send people to another site.
 - **Onboarding works through admin invite links.**
   1. An admin adds the person (name, phone and app access) on the hub's People page (`/admin`).
   2. The admin sends the invite link on WhatsApp: the page opens a message to the person's number.
@@ -362,7 +368,8 @@ Accounts the owner creates, all personal and never the employer's:
    unavailable" until Resend is set up.
 2. **Invites and admin pages, done:** the People page (add, edit, disable, app access), invite
    links sent on WhatsApp, one-time sign-in links, and `npm run admin:create` for the first admin.
-3. The BBQ app requires sign-in and checks membership through `packages/auth`.
+3. **The BBQ app requires sign-in, done:** its API checks the session and BBQ access through
+   `packages/auth`, and its page sends signed-out people to the hub and back.
 4. Email through Resend (needs the domain; finishes M0's last item too).
 5. The nightly backup to R2.
 

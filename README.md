@@ -32,6 +32,10 @@ printed in the terminal running `npm run dev:hub`, under `[dev email]`.
 open their invite link to try an invite; its confirmation code goes to the same terminal.
 `npm run admin:create` (docs/DEPLOY.md) prints a one-time sign-in link without any code.
 
+The BBQ app uses the hub's sign-in: with both running, its **Sign in** button goes to the hub and
+back. `050-000-0002` is a BBQ member. Take away someone's BBQ access on the People page to see
+the app turn them away.
+
 All apps share one local database in `.wrangler/state/`, as they share one database in production.
 When running two apps at once, start the second only after the first is up. If both start at the
 same moment, one can fail with `SQLITE_BUSY`.

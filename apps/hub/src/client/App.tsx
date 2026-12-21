@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { api, type User } from './api';
 import { Home } from './Home';
 import { LinkPage } from './LinkPage';
+import { nextPage } from './next';
 import { People } from './People';
 import { SignIn } from './SignIn';
 import { CARD, navigate, PageLink, useHash, usePath } from './ui';
@@ -11,10 +12,18 @@ import { CARD, navigate, PageLink, useHash, usePath } from './ui';
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'signed-out' } | { kind: 'signed-in'; user: User };
 
 // Pages: / (home, or sign-in), /admin (people, hub admins only), /link#<token> (one-time links).
+// Another app sends people to /?next=<its page> to sign in; they go back there once signed in.
 export function App() {
   const path = usePath();
   const hash = useHash();
   const [state, setState] = useState<State>({ kind: 'loading' });
+  const [next] = useState(() => (location.pathname === '/' ? nextPage(location.search) : null));
+  const leaving = next !== null && state.kind === 'signed-in';
+
+  useEffect(() => {
+    // replace, not assign: Back from the app shouldn't land on this redirect again.
+    if (leaving) location.replace(next.url);
+  }, [leaving, next]);
 
   useEffect(() => {
     api.session().then((result) => {
@@ -48,8 +57,9 @@ export function App() {
                 Can't reach the server. Reload the page to try again.
               </p>
             )}
-            {state.kind === 'signed-out' && <SignIn onSignedIn={signedIn} />}
-            {state.kind === 'signed-in' && (
+            {state.kind === 'signed-out' && <SignIn onSignedIn={signedIn} continueTo={next?.appName} />}
+            {leaving && <p className="text-sm text-stone-500">Taking you to {next.appName}…</p>}
+            {state.kind === 'signed-in' && !leaving && (
               <SignedInPage path={path} user={state.user} onSignedOut={() => setState({ kind: 'signed-out' })} />
             )}
           </>
