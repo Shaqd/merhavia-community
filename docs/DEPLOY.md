@@ -27,10 +27,15 @@ Use the personal Cloudflare account. Never use an employer's.
    `00000000-0000-0000-0000-000000000000`. All apps share this one database. The id is not a
    secret, so it is committed.
 
+   Done on 2026-12-21: the database is in Western Europe, and its id is in every app's
+   `wrangler.jsonc`. Don't create it again; a new app copies that id.
+
 2. **Create an API token.** In the Cloudflare dashboard:
    1. Go to My Profile → API Tokens → Create Token, and start from the **Edit Cloudflare Workers** template.
    2. Add the permission **Account → D1 → Edit**.
-   3. Under Account Resources, include only this account.
+   3. Under Account Resources, include only this account. If it asks for Zone Resources, pick all
+      zones from this account.
+   4. Copy the token straight into the GitHub secret below. Cloudflare shows it only once.
 
 3. **Add two GitHub secrets.** In the repo, go to Settings → Secrets and variables → Actions → New
    repository secret, and add:
