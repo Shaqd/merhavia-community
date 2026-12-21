@@ -1,13 +1,13 @@
 import { Hono } from 'hono';
 import type { Deps } from '../app';
-import { requireHubAdmin, type AdminEnv } from '../guard';
+import type { AdminEnv } from '../guard';
 import { fail, readJsonBody } from '../http';
 import { createPerson, listPeople, newLinkFor, updatePerson } from './service';
 
-// The admin's people pages (hub admins only). Every write requires a JSON body, as in http.ts.
+// The admin's people pages (hub admins only: the guard in app.ts). Every write requires a JSON
+// body, as in http.ts.
 export function peopleRoutes(deps: Deps) {
   return new Hono<AdminEnv>()
-    .use('/admin/*', requireHubAdmin(deps.now))
     .get('/admin/people', async (c) => c.json({ people: await listPeople(c.env.DB) }))
     .post('/admin/people', async (c) => {
       const body = await readJsonBody(c);

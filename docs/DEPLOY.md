@@ -109,6 +109,52 @@ app access. Without `--remote`, it writes to the local database instead.
 After that, **Manage people** in the hub adds everyone else and makes their invite links. Accepting
 an invite needs email, so until Resend is set up (M1), invites can be made but not accepted.
 
+## Backups
+
+Every night at 01:30 UTC the hub Worker backs up the whole database into the Workers KV namespace
+`merhavia-backups` (created on 2026-12-21; its id is in `apps/hub/wrangler.jsonc`). Each backup is
+a SQL file named for its day, such as `d1/2026-12-22.sql`, and expires by itself after 90 days. The
+People page (`/admin`) shows when the last one ran, in red when it's over two days old.
+
+**If backups stop**, open Workers & Pages → `merhavia-hub` → Logs and look at the scheduled runs.
+"Exceeded CPU" means the database has outgrown the free plan's 10 ms per run (docs/DESIGN.md §11).
+
+**To restore within the last 7 days**, D1 Time Travel puts the database back as it was at a
+moment, in place. The command prints the bookmark to return to if you change your mind:
+
+```bash
+npx wrangler d1 time-travel restore merhavia-community --timestamp 2026-12-21T10:00:00Z
+```
+
+**To restore from a backup**, rebuild it into a new database, check it, then point every app's
+`wrangler.jsonc` at its id and merge. Run these in `apps/hub`, and keep the file out of the repo:
+it holds people's phone numbers and emails.
+
+```bash
+npx wrangler kv key list --binding BACKUPS --remote
+```
+
+```bash
+npx wrangler kv key get d1/2026-12-21.sql --binding BACKUPS --remote > ~/merhavia-backup.sql
+```
+
+```bash
+npx wrangler d1 create merhavia-community-restored --location weur
+```
+
+```bash
+npx wrangler d1 execute merhavia-community-restored --remote --file ~/merhavia-backup.sql
+```
+
+**To try it locally**, with `npm run dev:hub` running, run the backup against the local database:
+
+```bash
+curl "http://localhost:5173/cdn-cgi/handler/scheduled?cron=30+1+*+*+*"
+```
+
+Then `npx wrangler kv key list --binding BACKUPS --local --persist-to ../../.wrangler/state`
+in `apps/hub` lists it.
+
 ## When a deploy fails
 
 - **"Deploy skipped: the CLOUDFLARE_API_TOKEN secret is not set yet"** is a notice, not a failure.

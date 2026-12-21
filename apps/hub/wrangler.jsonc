@@ -26,5 +26,10 @@
       // Each app tracks its own migrations, so the hub's and the BBQ app's never collide.
       "migrations_table": "hub_migrations"
     }
-  ]
+  ],
+  // The nightly backup of the whole database (docs/DESIGN.md §11). Workers KV rather than R2,
+  // because R2 needs a payment method on the account. Created on 2026-12-21; not a secret.
+  "kv_namespaces": [{ "binding": "BACKUPS", "id": "9088522d01b94260963f9eb65b7b541e" }],
+  // 01:30 UTC: 03:30 in Israel in winter, 04:30 in summer.
+  "triggers": { "crons": ["30 1 * * *"] }
 }

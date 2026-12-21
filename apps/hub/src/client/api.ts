@@ -24,6 +24,8 @@ export type PersonChanges = {
 };
 
 /** An API answer: the JSON body on success, otherwise the error code the Worker sent. */
+export type BackupInfo = { key: string; takenAt: string; bytes: number };
+
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; attemptsLeft?: number };
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<Result<T>> {
@@ -63,4 +65,5 @@ export const api = {
   createPerson: (changes: PersonChanges) => call<{ person: Person; link: NewLink }>('POST', '/admin/people', changes),
   updatePerson: (id: number, changes: PersonChanges) => call<{ person: Person }>('PATCH', `/admin/people/${id}`, changes),
   createLink: (id: number) => call<{ link: NewLink }>('POST', `/admin/people/${id}/link`, {}),
+  latestBackup: () => call<{ latest: BackupInfo | null }>('GET', '/admin/backup'),
 };
