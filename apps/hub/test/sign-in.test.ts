@@ -69,7 +69,7 @@ beforeEach(async () => {
     user.bind(2, 'יוסי כהן', '+972502222222', null, 'invited'),
     user.bind(3, 'רינה כץ', '+972503333333', 'rina@example.com', 'disabled'),
     member.bind(1, 'hub', 'admin'),
-    member.bind(1, 'bbq', 'member'),
+    member.bind(1, 'events', 'member'),
   ]);
 });
 
@@ -181,7 +181,7 @@ describe('typing the code', () => {
       phone: '+972501111111',
       email: 'dana@example.com',
       memberships: [
-        { app: 'bbq', role: 'member' },
+        { app: 'events', role: 'member' },
         { app: 'hub', role: 'admin' },
       ],
     };
@@ -196,11 +196,6 @@ describe('typing the code', () => {
     const row = await env.DB.prepare('SELECT token_hash FROM hub_sessions').first<{ token_hash: string }>();
     expect(row!.token_hash).toMatch(/^[0-9a-f]{64}$/);
     expect(row!.token_hash).not.toContain(token);
-  });
-
-  it('sets the cookie on the parent domain when the hub runs under it', async () => {
-    const res = await signIn(DANA, 'https://merhavia-hub.dahan-eldad.workers.dev');
-    expect(res.headers.get('set-cookie')).toMatch(/; Domain=dahan-eldad\.workers\.dev$/);
   });
 
   it('accepts the number typed differently the second time', async () => {

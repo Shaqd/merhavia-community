@@ -8,7 +8,7 @@ on:
       app:
         description: App to deploy
         type: choice
-        options: [all, hub, bbq]
+        options: [all, hub, events, landing]
         default: all
 
 # One deploy at a time. A newer push waits instead of cancelling a deploy half-way.
@@ -93,12 +93,13 @@ jobs:
       - run: npm ci
       # Every app's migrations, hub first because other apps' tables may refer to people.
       # Migrations only add (docs/DESIGN.md §10), so running them before the new code is safe.
+      # The landing page has none, and no build either.
       - name: Apply D1 migrations
         run: |
           npm run db:migrate:remote -w apps/hub
           for dir in apps/*; do
             [ "$dir" = apps/hub ] && continue
-            npm run db:migrate:remote -w "$dir"
+            npm run db:migrate:remote -w "$dir" --if-present
           done
 
   deploy:
@@ -120,5 +121,5 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build -w "apps/$APP"
+      - run: npm run build -w "apps/$APP" --if-present
       - run: npm run deploy -w "apps/$APP"

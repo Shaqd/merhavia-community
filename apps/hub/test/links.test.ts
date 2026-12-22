@@ -107,7 +107,7 @@ describe('one-time sign-in links', () => {
 
     const res = await signInWith(token);
     expect(res.status).toBe(200);
-    expect((await res.json<{ user: unknown }>()).user).toMatchObject({ id: YOSSI, memberships: [{ app: 'bbq', role: 'member' }] });
+    expect((await res.json<{ user: unknown }>()).user).toMatchObject({ id: YOSSI, memberships: [{ app: 'events', role: 'member' }] });
     expect((await call('GET', '/session', { cookie: cookieOf(res) })).status).toBe(200);
 
     const again = await signInWith(token);

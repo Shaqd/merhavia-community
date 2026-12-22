@@ -50,7 +50,7 @@ describe('create-admin', () => {
       id: YOSSI,
       email: 'yossi.new@example.com',
       memberships: [
-        { app: 'bbq', role: 'member' },
+        { app: 'events', role: 'member' },
         { app: 'hub', role: 'admin' },
       ],
     });

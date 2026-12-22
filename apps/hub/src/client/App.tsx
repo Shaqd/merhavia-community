@@ -12,17 +12,17 @@ import { CARD, navigate, PageLink, useHash, usePath } from './ui';
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'signed-out' } | { kind: 'signed-in'; user: User };
 
 // Pages: / (home, or sign-in), /admin (people, hub admins only), /link#<token> (one-time links).
-// Another app sends people to /?next=<its page> to sign in; they go back there once signed in.
+// Another app sends people to /?next=<its path> to sign in; they go back there once signed in.
 export function App() {
   const path = usePath();
   const hash = useHash();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [next] = useState(() => (location.pathname === '/' ? nextPage(location.search) : null));
+  const [next] = useState(() => (location.pathname === '/' ? nextPage(location.search, location.origin) : null));
   const leaving = next !== null && state.kind === 'signed-in';
 
   useEffect(() => {
     // replace, not assign: Back from the app shouldn't land on this redirect again.
-    if (leaving) location.replace(next.url);
+    if (leaving) location.replace(next.path);
   }, [leaving, next]);
 
   useEffect(() => {

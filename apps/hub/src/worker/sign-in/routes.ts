@@ -1,7 +1,7 @@
 import { expiredSessionCookie, getSignedInUser, readCookie, SESSION_COOKIE } from '@merhavia/auth';
 import { Hono, type Context } from 'hono';
 import type { Deps } from '../app';
-import { cookieDomainOf, fail, readJsonBody, signedIn, stringField } from '../http';
+import { fail, readJsonBody, signedIn, stringField } from '../http';
 import { requestSignInCode, signOut, verifySignInCode, type SignInContext } from './service';
 
 export function signInRoutes(deps: Deps) {
@@ -41,7 +41,7 @@ export function signInRoutes(deps: Deps) {
       .delete('/session', async (c) => {
         const token = readCookie(c.req.header('cookie'), SESSION_COOKIE);
         if (token) await signOut(c.env.DB, token);
-        c.header('Set-Cookie', expiredSessionCookie(cookieDomainOf(c)));
+        c.header('Set-Cookie', expiredSessionCookie());
         return c.body(null, 204);
       })
   );

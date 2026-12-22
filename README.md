@@ -1,14 +1,17 @@
 # merhavia-community
 
-Small web apps for the Merhavia community, on one domain with one sign-in:
+Small web apps for the Merhavia community, on one address (`merhavia.tomoni.co.il`) with one sign-in:
 
-- **BBQ app**: events, bring list, purchases, inventory, budget, Paybox reconciliation, history.
+- **Events** (`/events`), only BBQs so far: registration, bring list, purchases, inventory, budget,
+  Paybox reconciliation, history.
 - **Football predictions** (later): prediction tournaments for World Cups and Euros.
+
+`tomoni.co.il` itself is a landing page that says what is coming.
 
 Mobile-first for participants. The UI is in English while it is built and tested, and in Hebrew,
 right-to-left, before launch. Hosted on Cloudflare's free plan.
 
-Status: foundations (M0). See [docs/DESIGN.md](docs/DESIGN.md) for the design and
+Status: sign-in, people and backups (M1); the event features come next. See [docs/DESIGN.md](docs/DESIGN.md) for the design and
 [docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
 
 This is a personal project. It uses no company accounts, keys or cloud projects.
@@ -19,11 +22,15 @@ You need Node 24. No Cloudflare account is needed to work locally.
 
 ```bash
 npm install                 # also generates each app's Worker types
-npm run db:migrate:local    # creates the local database: hub tables, then BBQ tables
+npm run db:migrate:local    # creates the local database: hub tables, then events tables
 npm run db:seed:local       # adds invented people to sign in as (apps/hub/dev/seed.sql)
 npm run dev:hub             # http://localhost:5173
-npm run dev:bbq             # http://localhost:5174
+npm run dev:events          # http://localhost:5173/events, in a second terminal
+npm run dev:landing         # http://localhost:5175, the landing page
 ```
+
+Both apps are on `localhost:5173`, as they share one address in production: the hub's dev server
+passes `/events` on to the Events app's own, on port 5174. So `/events` needs both running.
 
 To sign in locally, use a seeded number such as `050-000-0001`. No email is sent: the code is
 printed in the terminal running `npm run dev:hub`, under `[dev email]`.
@@ -32,9 +39,9 @@ printed in the terminal running `npm run dev:hub`, under `[dev email]`.
 open their invite link to try an invite; its confirmation code goes to the same terminal.
 `npm run admin:create` (docs/DEPLOY.md) prints a one-time sign-in link without any code.
 
-The BBQ app uses the hub's sign-in: with both running, its **Sign in** button goes to the hub and
-back. `050-000-0002` is a BBQ member. Take away someone's BBQ access on the People page to see
-the app turn them away.
+The Events app uses the hub's sign-in: its **Sign in** button goes to the hub and back.
+`050-000-0002` is an Events member. Take away someone's Events access on the People page to see the
+app turn them away. `/events/dev/paybox` opens a Paybox export in the browser, in development only.
 
 All apps share one local database in `.wrangler/state/`, as they share one database in production.
 When running two apps at once, start the second only after the first is up. If both start at the
@@ -50,7 +57,8 @@ npm run typecheck && npm run lint && npm run check:table-writes && npm test && n
 
 ```
 apps/hub/        sign-in and people: Worker (Hono) + React, migrations/ for hub_* tables
-apps/bbq/        the BBQ app: Worker (Hono) + React, migrations/ for bbq_* tables
+apps/events/     the Events app: Worker (Hono) + React, migrations/ for events_* tables
+apps/landing/    the page at tomoni.co.il: one static HTML file in Hebrew
 packages/auth/   session check and cookie helpers every app uses to see who is signed in
 packages/ui/     shared React components
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows

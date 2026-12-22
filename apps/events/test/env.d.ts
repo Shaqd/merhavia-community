@@ -5,7 +5,7 @@ declare global {
   namespace Cloudflare {
     interface Env {
       TEST_HUB_MIGRATIONS: D1Migration[];
-      TEST_BBQ_MIGRATIONS: D1Migration[];
+      TEST_EVENTS_MIGRATIONS: D1Migration[];
     }
   }
 }

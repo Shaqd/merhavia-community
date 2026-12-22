@@ -34,7 +34,7 @@ async function dropEverything(tables: string[]): Promise<void> {
 }
 
 beforeEach(async () => {
-  await applyD1Migrations(env.DB, env.TEST_BBQ_MIGRATIONS, 'bbq_migrations');
+  await applyD1Migrations(env.DB, env.TEST_EVENTS_MIGRATIONS, 'events_migrations');
   await resetDatabase();
   for (const key of (await env.BACKUPS.list()).keys) await env.BACKUPS.delete(key.name);
 });
@@ -81,7 +81,7 @@ describe('the nightly backup', () => {
   it('restores into an empty database exactly as it was', async () => {
     // Values that are easy to get wrong in SQL, in a test-only table with a trigger and an index.
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO bbq_events (title, starts_at) VALUES (?, ?)').bind('על האש חורף', '2027-01-15T16:00:00Z'),
+      env.DB.prepare('INSERT INTO events_events (type, title, starts_at) VALUES (?, ?, ?)').bind('shared_bbq', 'על האש חורף', '2027-01-15T16:00:00Z'),
       env.DB.prepare('CREATE TABLE test_values (id INTEGER PRIMARY KEY, text TEXT, num, data BLOB)'),
       env.DB.prepare('CREATE TABLE test_log (n INTEGER)'),
       env.DB.prepare('CREATE INDEX test_values_text ON test_values (text)'),

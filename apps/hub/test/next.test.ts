@@ -1,23 +1,33 @@
 import { expect, it } from 'vitest';
 import { nextPage } from '../src/client/next';
 
-// Tests run like `npm run dev` (import.meta.env.DEV), so the apps' local addresses are the ones
-// that count. packages/auth tests the deployed ones, and lookalike addresses, through appAt.
-it('follows ?next= only to a page of another app', () => {
-  expect(import.meta.env.DEV).toBe(true);
-  const bbqPage = 'http://localhost:5174/events/3?tab=list#top';
-  expect(nextPage(`?next=${encodeURIComponent(bbqPage)}`)).toEqual({ url: bbqPage, appName: 'BBQ' });
+const HUB = 'https://merhavia.tomoni.co.il';
 
-  for (const search of [
-    '',
-    '?other=1',
-    '?next=',
-    `?next=${encodeURIComponent('http://localhost:5173/admin')}`, // the hub itself
-    `?next=${encodeURIComponent('https://merhavia-bbq.dahan-eldad.workers.dev/')}`, // deployed, not local
-    `?next=${encodeURIComponent('https://evil.example/')}`,
-    `?next=${encodeURIComponent('//localhost:5174/')}`,
-    `?next=${encodeURIComponent('javascript:alert(1)')}`,
-  ]) {
-    expect([search, nextPage(search)]).toEqual([search, null]);
+it('follows ?next= to a page of another app', () => {
+  for (const path of ['/events', '/events/3?tab=list#top']) {
+    expect(nextPage(`?next=${encodeURIComponent(path)}`, HUB)).toEqual({ path, appName: 'Events' });
   }
+});
+
+it('ignores ?next= to anywhere else, so it cannot send people to another site', () => {
+  for (const next of [
+    '',
+    '/',
+    '/admin', // the hub itself
+    '/eventsfoo',
+    '/events/../admin',
+    'https://evil.example/events',
+    '//evil.example/events',
+    '/\\evil.example/events',
+    `${HUB}.evil.example/events`,
+    `${HUB}@evil.example/events`,
+    'https://other.tomoni.co.il/events', // another community
+    'http://merhavia.tomoni.co.il/events', // not https
+    'javascript:alert(1)//events',
+    `blob:${HUB}/events`,
+  ]) {
+    expect([next, nextPage(`?next=${encodeURIComponent(next)}`, HUB)]).toEqual([next, null]);
+  }
+  expect(nextPage('', HUB)).toBeNull();
+  expect(nextPage('?other=/events', HUB)).toBeNull();
 });

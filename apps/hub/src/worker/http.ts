@@ -1,4 +1,4 @@
-import { cookieDomainFor, getSignedInUser, SESSION_COOKIE, sessionCookie } from '@merhavia/auth';
+import { getSignedInUser, SESSION_COOKIE, sessionCookie } from '@merhavia/auth';
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 
@@ -46,14 +46,9 @@ export function fail(c: Context, result: { error: string; attemptsLeft?: number 
   return c.json(attemptsLeft === undefined ? { error } : { error, attemptsLeft }, STATUS[error] ?? 400);
 }
 
-/** The Domain for the session cookie on this request (see cookieDomainFor). */
-export function cookieDomainOf(c: Context<{ Bindings: Env }>): string | undefined {
-  return cookieDomainFor(new URL(c.req.url).host, c.env.COOKIE_DOMAIN);
-}
-
 /** Sets the cookie for a new session and answers with the person now signed in. */
 export async function signedIn(c: Context<{ Bindings: Env }>, sessionToken: string, now: Date) {
-  c.header('Set-Cookie', sessionCookie(sessionToken, cookieDomainOf(c)));
+  c.header('Set-Cookie', sessionCookie(sessionToken));
   const user = await getSignedInUser(c.env.DB, `${SESSION_COOKIE}=${sessionToken}`, now);
   return c.json({ user });
 }

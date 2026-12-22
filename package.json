@@ -12,8 +12,9 @@
   "scripts": {
     "postinstall": "npm run types --workspaces --if-present",
     "dev:hub": "npm run dev -w apps/hub",
-    "dev:bbq": "npm run dev -w apps/bbq",
-    "db:migrate:local": "npm run db:migrate:local -w apps/hub && npm run db:migrate:local -w apps/bbq",
+    "dev:events": "npm run dev -w apps/events",
+    "dev:landing": "npm run dev -w apps/landing",
+    "db:migrate:local": "npm run db:migrate:local -w apps/hub && npm run db:migrate:local -w apps/events",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "check:table-writes": "node scripts/check-table-writes.ts",

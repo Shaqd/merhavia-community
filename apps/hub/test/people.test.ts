@@ -23,7 +23,7 @@ describe('who can manage people', () => {
   ];
 
   it('only signed-in hub admins', async () => {
-    const member = await cookieFor(YOSSI); // BBQ member, not a hub admin
+    const member = await cookieFor(YOSSI); // Events member, not a hub admin
     for (const [method, path, body] of routes) {
       const signedOut = await call(method, path, { body });
       expect([method, path, signedOut.status, await signedOut.json()]).toEqual([method, path, 401, { error: 'signed-out' }]);
@@ -55,11 +55,11 @@ describe('listing people', () => {
         email: 'dana@example.com',
         status: 'active',
         memberships: [
-          { app: 'bbq', role: 'admin' },
+          { app: 'events', role: 'admin' },
           { app: 'hub', role: 'admin' },
         ],
       }),
-      expect.objectContaining({ id: YOSSI, status: 'active', memberships: [{ app: 'bbq', role: 'member' }] }),
+      expect.objectContaining({ id: YOSSI, status: 'active', memberships: [{ app: 'events', role: 'member' }] }),
       expect.objectContaining({ id: RINA, email: null, status: 'invited', memberships: [] }),
     ]);
   });
@@ -69,7 +69,7 @@ describe('adding a person', () => {
   it('adds them as invited, with app access and an invite link', async () => {
     const res = await call('POST', '/admin/people', {
       cookie: admin,
-      body: { displayName: '  נועה   בר ', phone: '052-444-4444', roles: { bbq: 'member', hub: null } },
+      body: { displayName: '  נועה   בר ', phone: '052-444-4444', roles: { events: 'member', hub: null } },
     });
 
     expect(res.status).toBe(201);
@@ -81,7 +81,7 @@ describe('adding a person', () => {
       email: null,
       status: 'invited',
       createdAt: expect.any(String),
-      memberships: [{ app: 'bbq', role: 'member' }],
+      memberships: [{ app: 'events', role: 'member' }],
     });
     expect(link).toEqual({ purpose: 'invite', token: expect.stringMatching(/^[\w-]{43}$/), expiresAt: '2026-12-28T10:00:00Z' });
 
@@ -102,10 +102,10 @@ describe('adding a person', () => {
       [{ ...good, phone: '123' }, 400, 'invalid-phone'],
       [{ ...good, roles: { football: 'member' } }, 400, 'invalid-role'],
       [{ ...good, roles: { hub: 'member' } }, 400, 'invalid-role'],
-      [{ ...good, roles: { bbq: 'owner' } }, 400, 'invalid-role'],
+      [{ ...good, roles: { events: 'owner' } }, 400, 'invalid-role'],
       [{ ...good, roles: { toString: 'admin' } }, 400, 'invalid-role'],
       [{ ...good, roles: 'admin' }, 400, 'invalid-role'],
-      [{ ...good, roles: ['bbq'] }, 400, 'invalid-role'],
+      [{ ...good, roles: ['events'] }, 400, 'invalid-role'],
       [{ ...good, disabled: true }, 400, 'invalid-request'],
       [{ ...good, phone: '+972 50 222 2222' }, 409, 'phone-taken'], // Yossi's number, typed differently
     ];
@@ -122,29 +122,29 @@ describe('editing a person', () => {
   it('changes name, phone and app access together', async () => {
     const res = await call('PATCH', `/admin/people/${YOSSI}`, {
       cookie: admin,
-      body: { displayName: 'יוסי כהן-לוי', phone: '0529999999', roles: { bbq: 'admin', hub: 'admin' } },
+      body: { displayName: 'יוסי כהן-לוי', phone: '0529999999', roles: { events: 'admin', hub: 'admin' } },
     });
     expect(res.status).toBe(200);
     expect((await res.json<{ person: unknown }>()).person).toMatchObject({
       displayName: 'יוסי כהן-לוי',
       phone: '+972529999999',
       memberships: [
-        { app: 'bbq', role: 'admin' },
+        { app: 'events', role: 'admin' },
         { app: 'hub', role: 'admin' },
       ],
     });
 
-    const removed = await call('PATCH', `/admin/people/${YOSSI}`, { cookie: admin, body: { roles: { bbq: null } } });
+    const removed = await call('PATCH', `/admin/people/${YOSSI}`, { cookie: admin, body: { roles: { events: null } } });
     expect((await removed.json<{ person: unknown }>()).person).toMatchObject({ memberships: [{ app: 'hub', role: 'admin' }] });
   });
 
   it('applies nothing when any part fails', async () => {
     const res = await call('PATCH', `/admin/people/${YOSSI}`, {
       cookie: admin,
-      body: { displayName: 'שם חדש', roles: { bbq: 'admin' }, phone: '050-111-1111' }, // Dana's number
+      body: { displayName: 'שם חדש', roles: { events: 'admin' }, phone: '050-111-1111' }, // Dana's number
     });
     expect([res.status, await res.json()]).toEqual([409, { error: 'phone-taken' }]);
-    expect(await person(YOSSI)).toMatchObject({ displayName: 'יוסי כהן', memberships: [{ app: 'bbq', role: 'member' }] });
+    expect(await person(YOSSI)).toMatchObject({ displayName: 'יוסי כהן', memberships: [{ app: 'events', role: 'member' }] });
 
     const bad = await call('PATCH', `/admin/people/${YOSSI}`, { cookie: admin, body: { displayName: 'שם חדש', disabled: 'yes' } });
     expect([bad.status, await bad.json()]).toEqual([400, { error: 'invalid-request' }]);
@@ -179,7 +179,7 @@ describe('editing a person', () => {
     expect(await person(DANA)).toMatchObject({ displayName: 'דנה לוי', status: 'active' });
 
     // Everything else about themselves is fine.
-    const ok = await call('PATCH', `/admin/people/${DANA}`, { cookie: admin, body: { displayName: 'דנה ל', roles: { bbq: 'member' } } });
+    const ok = await call('PATCH', `/admin/people/${DANA}`, { cookie: admin, body: { displayName: 'דנה ל', roles: { events: 'member' } } });
     expect(ok.status).toBe(200);
 
     // Another admin may demote them.
