@@ -1,4 +1,4 @@
-// Every app shares one database but writes only its own tables (docs/DESIGN.md §3): the BBQ app
+// Every app shares one database but writes only its own tables (docs/DESIGN.md §3): the Events app
 // may read hub_users, but only the hub writes it. This check scans each app's source, scripts and
 // migrations, and the shared packages, for SQL that writes rows or changes tables, and fails when
 // the target belongs to another app. In migrations it also fails on tables without the app's prefix.
@@ -10,7 +10,7 @@ import { join, relative } from 'node:path';
 
 export type SourceFile = {
   path: string;
-  /** App that owns the file (`hub`, `bbq`, ...), or null for shared packages, which may write nothing. */
+  /** App that owns the file (`hub`, `events`, ...), or null for shared packages, which may write nothing. */
   owner: string | null;
   isMigration: boolean;
   content: string;

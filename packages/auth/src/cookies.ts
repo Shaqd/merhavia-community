@@ -1,4 +1,4 @@
-// The session cookie every app on the domain shares (docs/DESIGN.md §5).
+// The session cookie that every app of a community shares (docs/DESIGN.md §5).
 
 export const SESSION_COOKIE = 'merhavia_session';
 
@@ -6,38 +6,20 @@ export const SESSION_COOKIE = 'merhavia_session';
 export const SESSION_MAX_AGE_SECONDS = 365 * 24 * 60 * 60;
 
 /**
- * The cookie's Domain attribute for a request to `host`: the configured parent domain when the host
- * is under it, so every app on that domain sees the cookie. Any other host (localhost, a test host)
- * gets a host-only cookie, which browsers would otherwise reject.
+ * `Set-Cookie` value that signs this device in. It has no Domain, so it belongs to one community's
+ * address: every app there sees it, and no other community's address does.
  */
-export function cookieDomainFor(host: string, configured: string | undefined): string | undefined {
-  if (!configured) return undefined;
-  const hostname = host.replace(/:\d+$/, '').toLowerCase();
-  const domain = configured.replace(/^\./, '').toLowerCase();
-  return hostname === domain || hostname.endsWith(`.${domain}`) ? domain : undefined;
+export function sessionCookie(token: string): string {
+  return serialize(token, SESSION_MAX_AGE_SECONDS);
 }
 
-/** `Set-Cookie` value that signs this device in. */
-export function sessionCookie(token: string, domain: string | undefined): string {
-  return serialize(token, SESSION_MAX_AGE_SECONDS, domain);
+/** `Set-Cookie` value that removes the session cookie. */
+export function expiredSessionCookie(): string {
+  return serialize('', 0);
 }
 
-/** `Set-Cookie` value that removes the session cookie. Its Domain must match the one set. */
-export function expiredSessionCookie(domain: string | undefined): string {
-  return serialize('', 0, domain);
-}
-
-function serialize(value: string, maxAgeSeconds: number, domain: string | undefined): string {
-  const parts = [
-    `${SESSION_COOKIE}=${value}`,
-    'Path=/',
-    `Max-Age=${maxAgeSeconds}`,
-    'HttpOnly',
-    'Secure',
-    'SameSite=Lax',
-  ];
-  if (domain) parts.push(`Domain=${domain}`);
-  return parts.join('; ');
+function serialize(value: string, maxAgeSeconds: number): string {
+  return `${SESSION_COOKIE}=${value}; Path=/; Max-Age=${maxAgeSeconds}; HttpOnly; Secure; SameSite=Lax`;
 }
 
 /** The value of cookie `name` in a `Cookie` request header, if present. */

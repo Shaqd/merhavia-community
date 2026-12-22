@@ -1,4 +1,4 @@
-import { APPS, appUrl, isAppId, roleIn } from '@merhavia/auth';
+import { APPS, isAppId, roleIn } from '@merhavia/auth';
 import { useState } from 'react';
 import { api, type User } from './api';
 import { CARD, formatPhone, PageLink, PRIMARY, SECONDARY } from './ui';
@@ -38,9 +38,9 @@ export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => voi
               const name = app ? APPS[app].name : m.app;
               return (
                 <li key={m.app}>
-                  {/* Each app but this one is a link, to its local address under npm run dev. */}
+                  {/* Each app but this one is a link. */}
                   {app && app !== 'hub' ? (
-                    <a href={appUrl(app, import.meta.env.DEV)} className="underline">
+                    <a href={APPS[app].path} className="underline">
                       {name}
                     </a>
                   ) : (

@@ -1,13 +1,13 @@
-import { appUrl } from '@merhavia/auth';
+import { APPS } from '@merhavia/auth';
 import { AppHeader } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 
-// Everyone signs in on the hub, which shares its cookie with this app (docs/DESIGN.md §5). This
+// Everyone signs in on the hub, whose cookie this app sees too (docs/DESIGN.md §5). This
 // page asks the Worker who is signed in, and sends people without a session to the hub's sign-in,
 // which brings them back here afterwards.
 
 type Me = { user: { id: number; displayName: string }; role: 'member' | 'admin' };
-type Health = { app: string; tables: { hub_users: number; bbq_events: number } };
+type Health = { app: string; tables: { hub_users: number; events_events: number } };
 type State =
   | { kind: 'loading' }
   | { kind: 'error' }
@@ -15,7 +15,8 @@ type State =
   | { kind: 'no-access'; displayName: string }
   | { kind: 'signed-in'; me: Me };
 
-const HUB = appUrl('hub', import.meta.env.DEV);
+const HUB = APPS.hub.path;
+const API = `${APPS.events.path}/api`;
 const CARD = 'mx-auto mt-6 flex max-w-sm flex-col gap-3 rounded-lg border border-stone-200 bg-white p-5';
 const PRIMARY = 'rounded bg-stone-900 px-4 py-2 text-center font-medium text-white';
 
@@ -23,7 +24,7 @@ export function App() {
   const [state, setState] = useState<State>({ kind: 'loading' });
 
   useEffect(() => {
-    fetch('/api/me')
+    fetch(`${API}/me`)
       .then(async (res) => {
         const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
         if (res.ok) return setState({ kind: 'signed-in', me: body as Me });
@@ -36,7 +37,7 @@ export function App() {
 
   return (
     <>
-      <AppHeader title="BBQ" />
+      <AppHeader title="Events" />
       <main className="p-4">
         {state.kind === 'loading' && <p className="text-sm text-stone-500">Loading…</p>}
         {state.kind === 'error' && (
@@ -52,7 +53,7 @@ export function App() {
             </p>
             {/* A button, not an automatic redirect: if the cookie ever failed to reach this app,
                 sending people to the hub and back would otherwise loop forever. */}
-            <a href={`${HUB}/?next=${encodeURIComponent(location.href)}`} className={PRIMARY}>
+            <a href={`${HUB}?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} className={PRIMARY}>
               Sign in
             </a>
           </section>
@@ -63,7 +64,7 @@ export function App() {
               Hi, <bdi>{state.displayName}</bdi>
             </h2>
             <p className="text-sm text-stone-700">
-              You don't have access to the BBQ app yet. Ask an admin to add you.
+              You don't have access to Events yet. Ask an admin to add you.
             </p>
             <a href={HUB} className="text-sm underline">
               Go to the community hub
@@ -80,7 +81,7 @@ function Home({ me }: { me: Me }) {
   const [health, setHealth] = useState<Health | 'error' | null>(null);
 
   useEffect(() => {
-    fetch('/api/health')
+    fetch(`${API}/health`)
       .then((res) => (res.ok ? (res.json() as Promise<Health>) : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then(setHealth, () => setHealth('error'));
   }, []);
@@ -103,7 +104,7 @@ function Home({ me }: { me: Me }) {
 function statusText(health: Health | 'error' | null): string {
   if (health === null) return 'Checking the database connection…';
   if (health === 'error') return 'No database connection.';
-  return `Connected to the database · ${count(health.tables.bbq_events, 'event')} · ${count(health.tables.hub_users, 'user')}`;
+  return `Connected to the database · ${count(health.tables.events_events, 'event')} · ${count(health.tables.hub_users, 'user')}`;
 }
 
 function count(n: number, noun: string): string {

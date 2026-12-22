@@ -1,0 +1,32 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "merhavia-events",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+  // A path on the community's address, which the hub's custom domain sets up. This route is more
+  // specific, so it wins there. The pattern has no slash before the *, so that it also matches
+  // /events and /events?x=1. workers.dev is off for the reasons in the hub's wrangler.jsonc.
+  "routes": [{ "pattern": "merhavia.tomoni.co.il/events*", "zone_name": "tomoni.co.il" }],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    // The React app is served for every path under /events except /events/api, which the Worker
+    // handles.
+    "base_path": "/events",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/events/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // One database shared by every app (docs/DESIGN.md §3): every app's wrangler.jsonc has this id.
+      "database_name": "merhavia-community",
+      "database_id": "e4a2a87f-41d9-40af-9a88-0d6b6abc6732",
+      "migrations_dir": "migrations",
+      // Each app tracks its own migrations, so the hub's and the Events app's never collide.
+      "migrations_table": "events_migrations"
+    }
+  ]
+}

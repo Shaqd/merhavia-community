@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   APPS,
-  appAt,
-  appUrl,
-  cookieDomainFor,
   expiredSessionCookie,
   hashToken,
   isoSeconds,
@@ -36,38 +33,19 @@ describe('session tokens', () => {
 
 describe('session cookie', () => {
   it('is HttpOnly, Secure, SameSite=Lax and lasts a year', () => {
-    expect(sessionCookie('t0k', undefined)).toBe(
+    expect(sessionCookie('t0k')).toBe(
       'merhavia_session=t0k; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax',
     );
   });
 
-  it('carries the parent domain when given one, and expires with the same domain', () => {
-    expect(sessionCookie('t0k', 'example.org')).toMatch(/; Domain=example\.org$/);
-    expect(expiredSessionCookie('example.org')).toBe(
-      'merhavia_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax; Domain=example.org',
-    );
+  it('is removed by an expired cookie with the same attributes', () => {
+    expect(expiredSessionCookie()).toBe('merhavia_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax');
   });
 
   it('is read back from a Cookie header among others', () => {
     expect(readCookie('a=1; merhavia_session=xyz; b=2', 'merhavia_session')).toBe('xyz');
     expect(readCookie('merhavia_session_old=1', 'merhavia_session')).toBeUndefined();
     expect(readCookie(null, 'merhavia_session')).toBeUndefined();
-  });
-});
-
-describe('cookieDomainFor', () => {
-  const parent = 'dahan-eldad.workers.dev';
-
-  it('uses the parent domain for any app under it', () => {
-    expect(cookieDomainFor('merhavia-hub.dahan-eldad.workers.dev', parent)).toBe(parent);
-    expect(cookieDomainFor('MERHAVIA-BBQ.dahan-eldad.workers.dev:443', parent)).toBe(parent);
-    expect(cookieDomainFor('dahan-eldad.workers.dev', `.${parent}`)).toBe(parent);
-  });
-
-  it('leaves other hosts with a host-only cookie', () => {
-    expect(cookieDomainFor('localhost:5173', parent)).toBeUndefined();
-    expect(cookieDomainFor('evil-dahan-eldad.workers.dev', parent)).toBeUndefined();
-    expect(cookieDomainFor('merhavia-hub.dahan-eldad.workers.dev', undefined)).toBeUndefined();
   });
 });
 
@@ -79,44 +57,16 @@ describe('isoSeconds', () => {
 
 describe('apps and roles', () => {
   it('knows the apps on the domain, and nothing inherited from Object', () => {
-    expect(Object.keys(APPS)).toEqual(['hub', 'bbq']);
-    expect(isAppId('bbq')).toBe(true);
+    expect(Object.keys(APPS)).toEqual(['hub', 'events']);
+    expect(isAppId('events')).toBe(true);
     expect(isAppId('football')).toBe(false);
     expect(isAppId('toString')).toBe(false);
   });
 
   it("reads a person's role in an app", () => {
-    const user = { memberships: [{ app: 'hub', role: 'admin' as const }, { app: 'bbq', role: 'member' as const }] };
+    const user = { memberships: [{ app: 'hub', role: 'admin' as const }, { app: 'events', role: 'member' as const }] };
     expect(roleIn(user, 'hub')).toBe('admin');
-    expect(roleIn(user, 'bbq')).toBe('member');
+    expect(roleIn(user, 'events')).toBe('member');
     expect(roleIn(user, 'football')).toBeNull();
-  });
-});
-
-describe('app addresses', () => {
-  it('are the deployed ones, or the local dev ports', () => {
-    expect(appUrl('bbq', false)).toBe('https://merhavia-bbq.dahan-eldad.workers.dev');
-    expect(appUrl('bbq', true)).toBe('http://localhost:5174');
-  });
-
-  it('name the app a page is on, only for addresses on the apps themselves', () => {
-    expect(appAt('https://merhavia-bbq.dahan-eldad.workers.dev/events/3?x=1#y', false)).toBe('bbq');
-    expect(appAt('https://merhavia-hub.dahan-eldad.workers.dev/', false)).toBe('hub');
-    expect(appAt('http://localhost:5174/', true)).toBe('bbq');
-    for (const url of [
-      'http://localhost:5174/', // a dev address in production
-      'http://merhavia-bbq.dahan-eldad.workers.dev/', // not https
-      'https://merhavia-bbq.dahan-eldad.workers.dev.example.com/',
-      'https://evil.example/https://merhavia-bbq.dahan-eldad.workers.dev',
-      'https://user@evil.example',
-      '//evil.example',
-      'javascript:alert(1)',
-      '/relative',
-      '',
-    ]) {
-      expect([url, appAt(url, false)]).toEqual([url, null]);
-    }
-    expect(appAt('https://merhavia-bbq.dahan-eldad.workers.dev/', true)).toBeNull();
-    expect(appAt('http://localhost:9999/', true)).toBeNull();
   });
 });

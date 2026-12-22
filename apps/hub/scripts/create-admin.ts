@@ -1,8 +1,8 @@
 // Makes someone a hub admin and prints a one-time sign-in link for them (docs/DEPLOY.md).
 //
-// The first admin can't be invited, since nobody can invite them, and a sign-in link needs no
-// email, so this works before Resend is set up. It is also the way back in if every admin is
-// locked out. It needs Wrangler signed in to the Cloudflare account, which is what keeps it safe.
+// The first admin can't be invited, since nobody can invite them. The link needs no email, so this
+// works even when email doesn't. It is also the way back in if every admin is locked out. It needs
+// Wrangler signed in to the Cloudflare account, which is what keeps it safe.
 //
 //   npm run admin:create -- --name "דנה לוי" --phone 050-123-4567 --email dana@example.com [--remote]
 //
@@ -16,7 +16,7 @@ import { hashToken, newSessionToken } from '../../../packages/auth/src/tokens.ts
 import { normalizeEmail, normalizeName, normalizePhone } from '../src/worker/fields.ts';
 import { createAdminSql } from './create-admin-sql.ts';
 
-const DEPLOYED_HUB = 'https://merhavia-hub.dahan-eldad.workers.dev'; // as in docs/DEPLOY.md
+const DEPLOYED_HUB = 'https://merhavia.tomoni.co.il'; // as in wrangler.jsonc
 const LOCAL_HUB = 'http://localhost:5173';
 const LINK_TTL_HOURS = 24; // as SIGN_IN_LINK_TTL_HOURS in src/worker/links/service.ts
 

@@ -22,7 +22,7 @@ export const deps: Deps = {
 };
 const app = createApp(deps);
 
-/** The test people: Dana is a hub admin, Yossi an active BBQ member, Rina invited. */
+/** The test people: Dana is a hub admin, Yossi an active Events member, Rina invited. */
 export const DANA = 1;
 export const YOSSI = 2;
 export const RINA = 3;
@@ -43,8 +43,8 @@ export async function resetDatabase(): Promise<void> {
     user.bind(YOSSI, 'יוסי כהן', '+972502222222', 'yossi@example.com', 'active'),
     user.bind(RINA, 'רינה כץ', '+972503333333', null, 'invited'),
     member.bind(DANA, 'hub', 'admin'),
-    member.bind(DANA, 'bbq', 'admin'),
-    member.bind(YOSSI, 'bbq', 'member'),
+    member.bind(DANA, 'events', 'admin'),
+    member.bind(YOSSI, 'events', 'member'),
   ]);
 }
 

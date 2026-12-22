@@ -27,7 +27,10 @@ export function createApp(deps: Deps) {
   app.route('/', backupRoutes);
 
   app.onError((error, c) => {
-    if (error instanceof MailUnavailableError) return c.json({ error: 'email-unavailable' }, 503);
+    if (error instanceof MailUnavailableError) {
+      console.error(error.message);
+      return c.json({ error: 'email-unavailable' }, 503);
+    }
     if (error instanceof NotConfiguredError) return c.json({ error: 'not-configured' }, 503);
     console.error(error);
     return c.json({ error: 'internal' }, 500);

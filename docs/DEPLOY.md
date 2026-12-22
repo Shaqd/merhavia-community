@@ -14,16 +14,78 @@ with a notice saying why.
 
 ## Where the apps run
 
-First deployed on 2026-12-21:
-
 | App | Address |
 |---|---|
-| Hub | https://merhavia-hub.dahan-eldad.workers.dev |
-| BBQ | https://merhavia-bbq.dahan-eldad.workers.dev |
+| Hub | https://merhavia.tomoni.co.il |
+| Events | https://merhavia.tomoni.co.il/events |
+| Landing page | https://tomoni.co.il and https://www.tomoni.co.il |
 
-Each app's `/api/health` lists the tables it can see. These addresses change when the
-workers.dev subdomain changes, and move to the community's own domain once it is bought. The
-apps link to each other through the list in `packages/auth/src/apps.ts`, so update it then too.
+`/api/health` on the hub and `/events/api/health` on Events list the tables each app can see. The
+workers.dev addresses from the first deploy (2026-12-21) are off.
+
+The hub holds `merhavia.tomoni.co.il` as a custom domain, and Events has a route for `/events*` on it.
+The addresses and paths are written in several files, and `scripts/domain.test.ts` fails if they
+disagree. A new app needs a path in `packages/auth/src/apps.ts`; the test then says what is missing.
+
+## The domain and email
+
+Do steps 1 to 3 **before** merging the PR that moves the apps to `tomoni.co.il`. A deploy turns
+the workers.dev addresses off before it attaches the domain, so without an active domain no app
+has an address until the domain works and the deploy is re-run. Step 4 can come later: until then
+the deployed hub sends no codes, and one-time sign-in links still work.
+
+Use personal accounts and a personal email throughout, never an employer's.
+
+1. **Buy `tomoni.co.il`** from an Israeli registrar, since Cloudflare doesn't sell .il names. Done on
+   2026-12-22, at LiveDNS. It is paid up to 2027-12-22.
+
+2. **Add it to Cloudflare.** In the dashboard, open Domains → **Onboard a domain**, enter
+   `tomoni.co.il` and pick the **Free** plan.
+   1. If Cloudflare imports DNS records, delete the A, AAAA and CNAME ones: they point at the
+      registrar's parking page.
+   2. Copy the two nameservers Cloudflare gives you, and set them at the registrar in place of its
+      own. If the registrar has DNSSEC on for the domain, turn it off first.
+   3. Wait until Cloudflare shows the domain as **Active**. It can take up to a day.
+
+3. **Turn on Always Use HTTPS** for the domain, under SSL/TLS → Edge Certificates. The sign-in
+   cookie works only over HTTPS, so someone who opens `http://merhavia.tomoni.co.il` couldn't stay
+   signed in.
+
+4. **Set up Resend.**
+   1. Create an account at https://resend.com and add the domain `tomoni.co.il`, in the
+      Ireland region.
+   2. Choose **Sign in to Cloudflare** to add the SPF and DKIM records for you, or copy them into
+      Cloudflare's DNS page by hand. Wait until Resend shows the domain as **Verified**.
+   3. In Cloudflare's DNS page, add a TXT record named `_dmarc` with the value
+      `v=DMARC1; p=none;`, unless one is there already.
+   4. Create an API key with **Sending access**, limited to `tomoni.co.il`, and save it as the hub's
+      `RESEND_API_KEY` secret (App secrets, below). Resend shows it only once.
+
+5. **Merge the PR.** Then check that these answer. A new certificate can take a few minutes.
+   - https://tomoni.co.il
+   - https://merhavia.tomoni.co.il/api/health
+   - https://merhavia.tomoni.co.il/events/api/health
+
+6. **Sign in with a code**, once `AUTH_SECRET` and the first admin are set up (both below). Check
+   that the email arrives and isn't in spam. In Gmail, **Show original** should say PASS for SPF,
+   DKIM and DMARC. Once it does, change the `_dmarc` record to `v=DMARC1; p=quarantine;`, so mail
+   that only pretends to come from the domain goes to spam.
+
+7. **Remove what the BBQ app left behind.** It was renamed to Events, which is a new Worker with new
+   tables, so the old ones stay until someone deletes them. `bbq_events` was empty on 2026-12-22; check
+   that it still is before dropping it. Run the database commands in `apps/hub`:
+
+   ```bash
+   npx wrangler d1 execute merhavia-community --remote --command "SELECT COUNT(*) FROM bbq_events"
+   ```
+
+   ```bash
+   npx wrangler delete merhavia-bbq
+   ```
+
+   ```bash
+   npx wrangler d1 execute merhavia-community --remote --command "DROP TABLE bbq_events; DROP TABLE bbq_migrations"
+   ```
 
 ## One-time setup
 
@@ -64,13 +126,11 @@ Use the personal Cloudflare account. Never use an employer's.
    `dahan-eldad.workers.dev` appeared under Account details the first time the Workers & Pages
    overview was opened. The pencil next to it changes the name, and every app moves to the new one.
 
-5. **Merge the PR that sets the database id, after steps 3 and 4.** The deploy then runs, and each
-   app answers at `https://merhavia-<app>.<subdomain>.workers.dev`. A merge before the secrets exist
-   only skips the deploy: run it by hand from the Actions tab afterwards.
+5. **Merge the PR that sets the database id, after steps 3 and 4.** The deploy then runs. A merge
+   before the secrets exist only skips the deploy: run it by hand from the Actions tab afterwards.
 
-   Check `https://merhavia-bbq.<subdomain>.workers.dev/api/health`. It should report both
-   `hub_users` and `bbq_events`, which proves that two Workers with separate migration tracking
-   share one database.
+   Check `/events/api/health`. It should report both `hub_users` and `events_events`, which proves
+   that two Workers with separate migration tracking share one database.
 
 ## App secrets
 
@@ -80,8 +140,10 @@ to the personal account. Their values never go in the repo or in GitHub.
 | App | Secret | What it does |
 |---|---|---|
 | hub | `AUTH_SECRET` | Keys the HMAC that sign-in codes are stored as |
+| hub | `RESEND_API_KEY` | Sends email through Resend |
 
-Generate the value on your own machine and pipe it straight in, so nobody ever sees it:
+For `AUTH_SECRET`, generate the value on your own machine and pipe it straight in, so nobody ever
+sees it:
 
 ```bash
 openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET --name merhavia-hub
@@ -90,6 +152,15 @@ openssl rand -base64 32 | npx wrangler secret put AUTH_SECRET --name merhavia-hu
 Until it is set, the deployed hub answers sign-in codes and invite confirmations with
 `not-configured`. One-time sign-in links don't need it. Changing it later only invalidates codes
 already sent; sessions and links stay valid.
+
+For `RESEND_API_KEY`, run this and paste the key when it asks:
+
+```bash
+npx wrangler secret put RESEND_API_KEY --name merhavia-hub
+```
+
+Until it is set, codes and invite confirmations answer `email-unavailable`. One-time sign-in links
+don't need it either.
 
 ## The first admin
 
@@ -107,7 +178,7 @@ phone number, they become an active hub admin with the given name and email, and
 app access. Without `--remote`, it writes to the local database instead.
 
 After that, **Manage people** in the hub adds everyone else and makes their invite links. Accepting
-an invite needs email, so until Resend is set up (M1), invites can be made but not accepted.
+an invite needs email: the person confirms their address with a code.
 
 ## Backups
 
@@ -161,17 +232,31 @@ in `apps/hub` lists it.
   Add the secret, then run **Actions → Deploy → Run workflow**.
 - **"You need to register a workers.dev subdomain"**: do step 4, then **Re-run failed jobs** on that
   run. The migrations already applied are not applied again.
+- **A "Custom domains" error**: the domain isn't active on this Cloudflare account yet, or the API
+  token's Zone Resources leave it out. Fix that, then **Re-run failed jobs**.
 - **Anything else in a deploy job**: the migrations ran before it, so the database may already have
   the new tables while the old code still runs. New migrations only add tables and columns, so the
   old code keeps working; fix the cause and re-run.
 
+## When codes don't arrive
+
+The hub's logs (Workers & Pages → `merhavia-hub` → Logs) show why an email failed, starting with
+"Resend":
+
+- **"API key is invalid"**: make a new key and set `RESEND_API_KEY` again.
+- **"domain is not verified"**: a DNS record is missing. Resend's Domains page shows which one.
+- **"daily_quota_exceeded"**: the free plan's 100 emails a day ran out. It resets at midnight UTC.
+
+If there is no error, Resend took the email: its Emails page shows whether it was delivered or
+bounced. Meanwhile, a one-time sign-in link from the People page gets the person in.
+
 ## Migrations
 
 - Each app keeps its own `migrations/` folder and its own tracking table (`hub_migrations`,
-  `bbq_migrations`), set in its `wrangler.jsonc`.
+  `events_migrations`), set in its `wrangler.jsonc`.
 - New migrations only add tables or columns. Renames and drops come in a later PR, once no deployed
   code uses the old shape (docs/DESIGN.md §10).
-- The first deploy applied the `0001_*` files on 2026-12-21. Never edit an applied migration;
+- The hub's migrations have been applied to the deployed database since 2026-12-21. Never edit an applied migration;
   change the schema only by adding a new file.
 
 Apply one app's migrations by hand with `npm run db:migrate:remote -w apps/<app>`.

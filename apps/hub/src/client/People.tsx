@@ -129,7 +129,7 @@ function PersonForm({
 }) {
   const [displayName, setDisplayName] = useState(person?.displayName ?? '');
   const [phone, setPhone] = useState(person ? formatPhone(person.phone) : '');
-  const [bbqRole, setBbqRole] = useState<Role | ''>(roleOf(person, 'bbq') ?? '');
+  const [eventsRole, setEventsRole] = useState<Role | ''>(roleOf(person, 'events') ?? '');
   const [hubAdmin, setHubAdmin] = useState(roleOf(person, 'hub') === 'admin');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +139,7 @@ function PersonForm({
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const changes = { displayName, phone, roles: { bbq: bbqRole || null, hub: hubAdmin ? ('admin' as const) : null } };
+    const changes = { displayName, phone, roles: { events: eventsRole || null, hub: hubAdmin ? ('admin' as const) : null } };
     if (person === null) {
       const result = await api.createPerson(changes);
       setBusy(false);
@@ -196,8 +196,8 @@ function PersonForm({
           />
         </label>
         <label className="flex flex-col gap-1 text-sm font-medium">
-          {APPS.bbq.name}
-          <select value={bbqRole} onChange={(e) => setBbqRole(e.target.value as Role | '')} className={INPUT}>
+          {APPS.events.name}
+          <select value={eventsRole} onChange={(e) => setEventsRole(e.target.value as Role | '')} className={INPUT}>
             <option value="">No access</option>
             <option value="member">Member</option>
             <option value="admin">Admin</option>

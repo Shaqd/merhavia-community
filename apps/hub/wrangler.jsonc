@@ -5,11 +5,16 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
+  // The community's address. The hub answers all of it except the paths other apps have routes for,
+  // such as /events. tomoni.co.il must be active on the Cloudflare account before a deploy, since the
+  // deploy also turns the workers.dev address off: people then have one address, and preview links
+  // to old versions can't reach the live database.
+  "routes": [{ "pattern": "merhavia.tomoni.co.il", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "vars": {
-    // The session cookie is set on this parent domain, so every app under it shares the sign-in.
-    // Requests from any other host (localhost, tests) get a host-only cookie. Changes with the
-    // workers.dev subdomain, and becomes the community's own domain once it is bought.
-    "COOKIE_DOMAIN": "dahan-eldad.workers.dev"
+    // Who sign-in codes come from. Its domain must be verified in Resend (docs/DEPLOY.md).
+    "MAIL_FROM": "Merhavia Community <signin@tomoni.co.il>"
   },
   "assets": {
     // The React app is served for every path except /api, which the Worker handles.
@@ -23,7 +28,7 @@
       "database_name": "merhavia-community",
       "database_id": "e4a2a87f-41d9-40af-9a88-0d6b6abc6732",
       "migrations_dir": "migrations",
-      // Each app tracks its own migrations, so the hub's and the BBQ app's never collide.
+      // Each app tracks its own migrations, so the hub's and the Events app's never collide.
       "migrations_table": "hub_migrations"
     }
   ],

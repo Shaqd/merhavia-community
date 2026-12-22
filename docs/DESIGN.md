@@ -15,8 +15,9 @@ Today it is managed in Google Sheets and paid through Paybox:
 - **No history.** Meat per person, what ran out and what was left over are lost each time, so nothing is learned.
 - **Paybox is awkward to work with.** It is mobile-only, has no API, and shows payers, not participants.
 
-This repo hosts a small **sign-in hub** plus community apps on one domain: the **BBQ app** first,
-then a **football predictions app** (major national-team tournaments) later.
+This repo hosts a small **sign-in hub** plus community apps on one address: the **Events app** first,
+starting with two kinds of BBQ, then a **football predictions app** (major national-team
+tournaments) later.
 
 ## 2. Constraints
 
@@ -25,35 +26,47 @@ then a **football predictions app** (major national-team tournaments) later.
 | Cost | Target ~$15–20/year; acceptable ceiling $100–200/year if something is clearly worth it |
 | Upkeep | Volunteer project: no servers to patch, no databases that pause |
 | Usage | Dozens of requests in the busy week before an event, near zero otherwise |
-| Language | English UI while it is built and tested; Hebrew, right-to-left, before launch (owner's choice, 2026-12-21). Layout uses logical CSS properties (start/end), so the switch changes text, not layout. Data stays as entered: Hebrew names, and Paybox's Hebrew columns. Code identifiers in English |
+| Language | English UI while it is built and tested; Hebrew, right-to-left, before launch, since the people using it are Hebrew speakers (owner's choice, 2026-12-21). The landing page is already in Hebrew. Layout uses logical CSS properties (start/end), so the switch changes text, not layout. Data stays as entered: Hebrew names, and Paybox's Hebrew columns. Code identifiers in English |
 | Devices | Participants on phones; admins mostly on a PC |
 | Data | Internal only, nothing sensitive: names, phone numbers, emails, amounts |
-| Access | Every participant has a personal account. No guests, no free-text names |
+| Access | Everyone who registers has a personal account. No guests, no free-text names. One account can register a couple or a family, as a number of people (§6) |
 
 ## 3. Architecture
 
 ```
-   <domain>            bbq.<domain>          football.<domain> (later)
-      │                     │                       │
- ┌────▼─────┐         ┌─────▼────┐            ┌─────▼────┐
- │ hub      │         │ bbq      │            │ football │   separate Workers:
- │ (sign-in,│         │          │            │          │   own code, own deploy,
- │  people) │         │          │            │          │   own subdomain
- └────┬─────┘         └─────┬────┘            └─────┬────┘
-      └─────────────┬───────┴───────────────────────┘
-             ┌──────▼──────┐
-             │ one D1 DB   │   hub_*   bbq_*   football_*
-             └─────────────┘
-       KV: nightly backups · R2: receipt photos (later)
+ tomoni.co.il          merhavia.tomoni.co.il
+      │               /           /events        /football (later)
+      │               │              │               │
+ ┌────▼─────┐   ┌─────▼────┐   ┌─────▼────┐    ┌─────▼────┐
+ │ landing  │   │ hub      │   │ events   │    │ football │   separate Workers:
+ │ (static  │   │ (sign-in,│   │          │    │          │   own code, own deploy,
+ │  page)   │   │  people) │   │          │    │          │   own path
+ └──────────┘   └─────┬────┘   └─────┬────┘    └─────┬────┘
+                      └──────────────┼───────────────┘
+                              ┌──────▼──────┐
+                              │ one D1 DB   │   hub_*   events_*   football_*
+                              └─────────────┘
+                        KV: nightly backups · R2: receipt photos (later)
 ```
 
 - **Hosting: Cloudflare, free plan.** Workers run the code, D1 (SQLite) holds the data, Workers KV
   holds the nightly backups, and R2 will hold files.
   Nothing sleeps, so there are no cold-start delays after idle months.
-- **Runtime separation.** Each app is its own Worker on its own subdomain. Deploying or breaking one
+- **Domain: `tomoni.co.il`** (bought 2026-12-22). Tomoni (共に) is Japanese for "together".
+  Cloudflare doesn't sell .il names, so it comes from an Israeli registrar and its nameservers point
+  at Cloudflare, which serves the DNS for free. The workers.dev addresses are off.
+- **Addresses: `<community>.tomoni.co.il/<app>`** (decided 2026-12-22). The name is generic, so the
+  community goes in the address: `merhavia.tomoni.co.il`. An event is `/events/12`, whatever its type.
+  - The hub holds the community's address as a Workers custom domain. Every other app has a route for
+    its path there, and the more specific route wins.
+  - **One community for now.** People, events and sessions don't record which community they belong
+    to, so a second one can't simply share this database (§14).
+- **Landing page: `tomoni.co.il`** (`apps/landing`). One static Hebrew page that says what is coming.
+  It is temporary: at launch it should lead members to their community's address.
+- **Runtime separation.** Each app is its own Worker on its own path. Deploying or breaking one
   app never touches another.
 - **Data separation inside one database.**
-  - Table prefixes (`hub_`, `bbq_`, `football_`) replace schemas, which SQLite doesn't have.
+  - Table prefixes (`hub_`, `events_`, `football_`) replace schemas, which SQLite doesn't have.
   - Each app has its own migrations folder and its own migrations-tracking table, via wrangler's
     per-binding `migrations_dir` / `migrations_table` settings. Both keys are documented. Cloudflare's
     docs don't cover two Workers sharing one database this way, so M0 proved it, locally and then
@@ -101,7 +114,7 @@ then a **football predictions app** (major national-team tournaments) later.
 | Local dev | Vite with Cloudflare's Vite plugin, which runs each Worker in the real Workers runtime. All apps share one local D1 copy. No cloud account needed |
 | Language version | TypeScript 6.0. typescript-eslint does not support TypeScript 7 yet (checked 2026-11-07) |
 | Paybox file reading | In the browser, `packages/paybox`: our own small readers for the Office container and the sheet XML, with audited `@noble/hashes` and `@noble/ciphers` for the crypto and `fflate` to unzip. Not SheetJS: its last npm release, 0.18.5, has two high-severity advisories and no fix on npm (checked 2026-12-21) |
-| Email | Resend free plan: 3,000 emails/month, 100/day, one sending domain |
+| Email | Resend free plan: 3,000 emails/month, 100/day, 3 domains (checked 2026-12-22). One HTTP call, so no SDK |
 | AI | Claude API on a personal Anthropic account. The key is a Cloudflare secret, never in the repo |
 
 ## 5. Identity and sign-in (hub)
@@ -120,19 +133,19 @@ then a **football predictions app** (major national-team tournaments) later.
     codes only through a valid invite link. Limits: 5 codes per person per hour, and 90 a day for
     the whole app, below Resend's free 100. So the form can't be used to spam people.
 - **Sessions last 1 year per device.**
-  - The cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, set on the parent domain so every app shares it.
+  - The cookie is `HttpOnly`, `Secure`, `SameSite=Lax`, with no `Domain`. So it belongs to
+    `merhavia.tomoni.co.il` alone: every app there shares it, since each is a path on that address,
+    and no other address under `tomoni.co.il` receives it.
   - Each app checks sessions directly in `hub_sessions`, with no call to the hub, through
     `packages/auth`. The cookie holds a random token; the table stores only its SHA-256.
-  - Until the domain is bought, the parent domain is `dahan-eldad.workers.dev`. workers.dev is on
-    the public suffix list, so browsers accept a cookie for it. Locally the cookie is host-only on
-    `localhost`, which every dev port shares.
-  - Every app on the domain can see this cookie, so only trusted apps are hosted there.
+  - Apps on one address can act as the signed-in person in each other's APIs, so only trusted apps
+    are hosted there.
 - **Apps send people to the hub to sign in.** An app's API refuses anyone signed out (401) or
   without access to that app (403), except its `/api/health`. A signed-out page shows a Sign in
-  button to `<hub>/?next=<the app page>`, and the hub sends the person back once they are signed
+  button to `/?next=<the app page's path>`, and the hub sends the person back once they are signed
   in. A button rather than an automatic redirect, so a cookie that fails to arrive can't cause a
-  loop. The hub follows `next` only to a page on one of the apps in `packages/auth`'s list, so it
-  can't be used to send people to another site.
+  loop. The hub follows `next` only to a path of one of the apps in `packages/auth`'s list, on its own
+  address, so it can't be used to send people to another site.
 - **Onboarding works through admin invite links.**
   1. An admin adds the person (name, phone and app access) on the hub's People page (`/admin`).
   2. The admin sends the invite link on WhatsApp: the page opens a message to the person's number.
@@ -150,21 +163,176 @@ then a **football predictions app** (major national-team tournaments) later.
   also the way back in if every admin is locked out.
 - **Admins can't lock the hub out.** They can't disable themselves or drop their own hub admin
   role, so at least one admin always remains. Disabling someone signs them out everywhere.
-- **Deliverability.** SPF, DKIM and DMARC are set up on the domain, and the code screen says "check
-  your spam folder".
+- **Email comes from `signin@tomoni.co.il`,** through Resend. When Resend refuses or doesn't answer,
+  the person is told email isn't working and to ask an admin for a sign-in link, the unsent code
+  stops working, and the reason goes to the hub's logs. Nothing receives mail at the domain, so
+  replies bounce.
+- **Deliverability.** SPF, DKIM and DMARC are set up on the domain (docs/DEPLOY.md), and the code
+  screen says "check your spam folder".
 - **No passwords,** so no password hashing and no CPU-limit concern.
 
-## 6. BBQ app
+## 6. Events app
+
+An event has a type. The first two are both BBQs, and they work differently. Another kind of gathering
+would be a new type here, not a new app. Football predictions work so differently that they are an app
+of their own (§15).
+
+### Event types (decided 2026-12-22)
+
+| | Shared BBQ (`shared_bbq`) | Bring-your-own BBQ (`byo_bbq`), e.g. Independence Day |
+|---|---|---|
+| Food | The organizers buy it for the whole group | Each family brings its own |
+| Organizers supply | Everything | The cooking tools |
+| Payment, set for each event | Usually fixed or per person | Usually free |
+| Food buy list and meat budget | Yes | No |
+
+- **A type is a short definition in the code:** which parts of the app its events use, and which details
+  of its own it has. An event's pages show only the parts its type uses. A new type made of existing
+  parts needs no database change.
+- **One registration per household, for every type** (decided 2026-12-22). One person registers for
+  themselves, a couple or a family, and enters how many adults and children are coming. The others need
+  no account, and their names aren't collected.
+- **Only what every event has is a column:** space, type, title, date, location and status. No column
+  exists for one type only.
+- **Everything else that describes the event goes in a JSON column, `events_events.details`:** its price,
+  and what only its type has, e.g. how many grills the organizers supply at a bring-your-own BBQ. The
+  Worker checks the fields against the event's type before saving them. To use them, the code
+  loads the event and reads them.
+- **What people add to an event gets its own tables:** registrations, payments, items and purchases.
+  An event has many of each, and people save them at the same time. Inside the event's JSON, two
+  families registering at the same moment could overwrite each other.
+- **No separate NoSQL database.** It would be one more service to run and back up, while people and
+  payments stayed in D1, so the two could drift apart. Workers KV can't answer queries such as "who
+  registered but hasn't paid", and its changes can take a minute or so to show everywhere.
+
+The features below are described for the shared BBQ, which uses all of them.
+
+### Price (decided 2026-12-22)
+Each event sets its own price in its `details`, and it is one of two kinds:
+
+| Kind | What a registration owes | Example | 2 adults + 3 children owe |
+|---|---|---|---|
+| Fixed | One amount, however many people come | ₪200 | ₪200 |
+| Per person | Adults × adult price + children × child price | ₪70 per adult, ₪30 per child | ₪230 |
+
+- **The child price can be zero,** so a family pays the same however many children come.
+- **Registering:** the person enters how many adults and children are coming and sees the total before
+  confirming. The numbers are needed at a fixed price too, for the meat estimate.
+- **The amount owed is saved with the registration,** so changing the event's price later doesn't change
+  it.
+- **An event without a price is free.**
+
+### Event spaces (decided 2026-12-22)
+An event space is where one group's events live, e.g. "Adults BBQ" or "Independence Day". Spaces differ in
+price, location, guest list and items to bring, so each keeps its own.
+
+- **Everything about its events stays inside it:** the events, guest list, templates, Paybox group,
+  inventory and history. Meat per person, leftovers, costs and the AI recommendations are taken only
+  from its own events.
+- **Its page shows the upcoming events, and a Past section** with the previous ones, each with its
+  summary. Its admins see all of them; a member sees the past ones they registered for.
+- **A space is not a type.** The type says how an event works; the space says whose event it is. Two
+  spaces can share a type.
+- **Every event belongs to a space.** A community admin can also create an event without picking one,
+  and the app then creates a temporary space for it.
+- **A temporary space works like any other,** with its own guest list, admins and templates. It is named
+  after the event's title and date, e.g. "Farewell BBQ, 2027-06-10", and the pages show it as a single
+  event.
+- **It becomes a regular space** when a community admin renames it or a second event is added to it.
+  Otherwise it moves to Past together with its event. It is never deleted, so the people who registered
+  can still see the event.
+
+### Past events (decided 2026-12-22)
+The app's main page and each space's page have a Past section, so the main lists show only what is still
+ahead.
+
+- **An event is past** once it is closed or cancelled, or from the day after its date (Israel time),
+  whichever comes first.
+- **It moves there by itself.** The app works this out from the date and status each time it shows a
+  list, so nothing is stored and no scheduled job is needed. An open event moved to a later date comes back.
+- **Members can no longer register or sign up for items** once an event is past. They can still pay
+  what they owe, unless it was cancelled.
+- **Admins finish the event from there.** Until they close it, they can still record payments, purchases
+  and the inventory count. The Past section marks the events that still need closing.
+- **A regular space stays in the main list,** even when all its events are past.
+
+### Who can see and do what (decided 2026-12-22)
+Everyone is a signed-in member of the community, and sees only the spaces they belong to.
+
+| Role | Covers | Can |
+|---|---|---|
+| App admin | The whole app | Edit the common templates, and everything below. Only the owner, for now |
+| Community admin | Every space | Create spaces, create an event without a space, appoint space admins, and everything below |
+| Space admin | One space | Run its events, guest list, templates, Paybox import and inventory, see its history, and appoint event admins |
+| Event admin, temporary | One event | Run that event: its settings, registrations, who has paid, items and purchases. Not the space's other events, history, templates or guest list |
+| Member | One space | See its open events, register, choose what to bring, and see their own payment status |
+
+- **Whoever registered for an event can always see it,** for as long as we have its record: after it is
+  over, closed or cancelled, and even if they have left the space.
+- **Each event sets what regular members can't see,** such as the total payments, the guest list, and
+  purchases and costs. The common templates start with these hidden. A person's own registration and
+  payment are always visible to them. The Worker leaves hidden details out of its answer, rather than
+  the page hiding them.
+- **The hub decides who can open the Events app; the Events app decides the rest.** A community admin is
+  the hub's `admin` role for Events. The other roles are in the app's own tables, and the app admin is
+  set by a script, like the first hub admin.
+- **An event admin's access ends when the event is closed or cancelled.** They can't run the Paybox
+  import, because the export covers the whole group's payments and not one event's.
+- **Space admins build the guest list from people already in the community.** Adding a new person to the
+  community stays with the hub's admins.
+- **The Worker checks the role on every request.** An event someone may not see answers as if it didn't
+  exist.
+
+### Templates (decided 2026-12-22)
+A template is a full set of event settings. All three levels have the same settings, so a common template
+can be used as it is, with nothing left to fill in but the date.
+
+| Level | Edited by | Starts as |
+|---|---|---|
+| Common | The app admin | Written for everyone, in several variations per type |
+| Space | The space's admins | A copy of a common template, or of another one in the space. A space can have several and doesn't have to use them all |
+| Event | The space's admins and the event's admin | A copy of one of its space's templates. These are the event's own settings |
+
+- **Every copy is detached.** Changing a template never changes the copies made from it, and changing a
+  copy never changes the template it came from.
+- **Every copy remembers its origin:** which template it came from, and an unchanged snapshot of that
+  template at that moment. "Reset to defaults" goes back to the snapshot, so a later change to the
+  original doesn't slip in.
+- **Templates are hidden, never deleted,** so an origin can always be looked up.
+- **To use a common template the space doesn't have yet,** its admins copy it into the space first.
+
+| Setting | Examples |
+|---|---|
+| Type | Shared BBQ, bring-your-own BBQ |
+| Title and location | |
+| Payment | Free, fixed or per person, with the amounts |
+| Items | What to buy and what to bring, with quantities |
+| Type-specific details | The number of grills |
+| Hidden from members | Total payments, guest list, purchases and costs |
+
+The date, status, guest list, registrations and admins aren't in a template: they belong to one event or
+to the space. The first common templates: a shared BBQ with a price per person, a shared BBQ with a fixed
+price, and a bring-your-own BBQ.
+
+### Creating an event (decided 2026-12-22)
+- **An admin picks the space, one of its templates, and the date.** Every other setting is filled in and
+  can be changed for this event.
+- **A community admin can leave the space empty.** They then pick a common template, and it is copied
+  into the temporary space created for the event.
+- **The payment is set on the same form, for every type:** free, fixed or per person, with the amounts.
+  A bring-your-own BBQ starts as free. A free event shows no Paybox button or payment status.
+- **Every event is created by hand.** The app never creates one by itself.
 
 ### Participants (phone-first)
-- See the upcoming event, register as attending, and see their payment status.
+- See their spaces' upcoming events, register for themselves, a couple or a family, and see their payment status.
+- Look back at the events they registered for, in the Past section.
 - Pay through a "Pay in Paybox" button that links to the group.
 - Bring list: assign **only themselves** to items (e.g. one of 4 tables), and remove themselves.
 
 ### Admins (desktop-first)
-- Manage people and app access (hub admin pages).
-- Run events: create, open, close. A new event starts from the default item list plus the previous event.
-- Set the price per person and the budget.
+- Community admins: manage people and app access (hub admin pages), and create spaces and one-time events.
+- Run events: create, open, close, cancel.
+- Set the event's price and the budget, and manage the space's guest list and templates.
 - Edit the default item catalog, and override items per event.
 - Use the internal buy list: what's still needed, what was bought, cost against budget.
   Assign anyone to bring-list items.
@@ -181,18 +349,19 @@ then a **football predictions app** (major national-team tournaments) later.
 - **Durables also have** a target stock level and an estimated unit price.
 
 ### Inventory and budget engine
-1. Budget = paying participants × price per person.
+1. Budget = Σ over paid registrations of what each one owes.
 2. Restocking cost = Σ over durables of max(0, target − on hand) × unit price.
 3. Meat budget = budget − restocking cost − other consumables.
-4. Suggested meat in kg = headcount × historical kg per person, checked against the meat budget.
+4. Suggested meat in kg = headcount (people in all registrations) × kg per person in the space's past
+   events, checked against the meat budget.
 5. Inventory changes are recorded as movements: purchase (+), used (−), end-of-event count (correction).
 
 ### History and learning
 - **Events are closed, never wiped.** Kg per person, leftovers, shortages, cost per head and notes
-  accumulate across events.
+  accumulate across the events of a space.
 - **Notes** can be written during or after an event.
-- **AI recommendations after an event.** One Claude API call over this event and past events,
-  roughly $0.30 per run.
+- **AI recommendations after an event.** One Claude API call over this event and the past events of
+  its space, roughly $0.30 per run.
 - **AI receipt reading.** A receipt photo becomes purchase lines (item, quantity, price, payer),
   a few cents each.
 
@@ -226,10 +395,10 @@ Quirks the importer must handle:
 
 ### Matching
 1. **Identify the payer** of each money-in row: by phone alias, then by Paybox-name alias.
-2. **Decide whom it covers** (we can always tell who paid for whom):
-   - **No note, or a note naming the payer:** it covers the payer. A note can be the payer's own name in Hebrew.
+2. **Decide whose registration it covers** (we can always tell who paid for whom):
+   - **No note, or a note naming the payer:** it covers the payer's. A note can be the payer's own name in Hebrew.
    - **The payer has a payer link** (a non-user who always pays for one user, e.g. a spouse):
-     it covers that user.
+     it covers that user's.
    - **A note naming someone else:** it goes to review, with a suggestion from names and nicknames.
 3. **Saving answers:**
    - Phone and name aliases are saved only when the admin confirms the payer *is* the person.
@@ -246,8 +415,8 @@ Quirks the importer must handle:
 Flagged rows:
 - A phone or name not linked to any user
 - A note naming someone other than the payer
-- An amount different from the event price (e.g. ₪140)
-- A second payment for the same person in the same event
+- An amount different from what the registration owes (§6)
+- A second payment for the same registration, e.g. when each half of a couple paid
 - A payout that doesn't match the recipient's recorded purchases
 
 From a flagged row, the admin can **create a user from the payment**. The form is prefilled with the
@@ -266,7 +435,8 @@ The report is imported, then deleted. **It is never committed.**
 
 ### Paybox group setup tip
 The export carries a payment option and an admin question with the member's answer. If set up in
-the group, they help the import: e.g. a fixed ₪70 option, or the question "for whom are you paying?".
+the group, they help the import: e.g. payment options that match the event's price,
+or the question "for whom are you paying?".
 
 ## 8. Data model (first cut)
 
@@ -274,20 +444,32 @@ Hub:
 - `hub_users`, `hub_app_memberships`, `hub_sessions`, `hub_login_codes`, `hub_one_time_links`
   (invite and sign-in links)
 
-BBQ:
-- **Events and items:** `bbq_events`, `bbq_catalog_items`, `bbq_event_items`, `bbq_bring_assignments`
-- **Participation and money:** `bbq_registrations`, `bbq_purchases` (with an R2 receipt key)
-- **Inventory:** `bbq_inventory`, `bbq_inventory_movements`
-- **Paybox:** `bbq_paybox_imports`, `bbq_paybox_transactions` (raw rows plus status),
-  `bbq_payment_allocations` (transaction → user and event, decided by whom and when),
-  `bbq_payer_aliases` (kind `phone` | `name` | `nickname`, relation `self` | `pays_for`)
-- **Learning:** `bbq_notes`, `bbq_ai_reports`
+Events:
+- **Spaces and roles:** `events_spaces` (name, Paybox group, whether it is temporary),
+  `events_space_members` (person and role in a space: `member` | `admin`),
+  `events_event_admins` (person and event), `events_app_admins`
+- **Templates:** `events_templates` (its space, or none for a common one; the settings as JSON; the
+  template it came from and that template's snapshot)
+- **Events and items:** `events_events` (with its space, a `type`, a JSON `details` column, and its
+  template's id and snapshot, §6), `events_catalog_items`, `events_event_items` (copied from the
+  template, one row each, since people sign up for them), `events_bring_assignments`. M1's
+  `events_events` has no space, location, template or `cancelled` status; M2 adds them while it is
+  still empty
+- **Participation and money:** `events_registrations` (number of adults and children, and the
+  amount owed; money is always in agorot: ₪70 = 7000),
+  `events_purchases` (with an R2 receipt key)
+- **Inventory, per space:** `events_inventory`, `events_inventory_movements`
+- **Paybox:** `events_paybox_imports`, `events_paybox_transactions` (raw rows plus status),
+  `events_payment_allocations` (transaction → user and event, decided by whom and when),
+  `events_payer_aliases` (kind `phone` | `name` | `nickname`, relation `self` | `pays_for`)
+- **Learning:** `events_notes`, `events_ai_reports`
 
 ## 9. Repo layout
 
 ```
 apps/hub/        Worker + React, migrations/ (hub_ tables)
-apps/bbq/        Worker + React, migrations/ (bbq_ tables)
+apps/events/     Worker + React, migrations/ (events_ tables)
+apps/landing/    the page at tomoni.co.il: static HTML, no code and no tables
 packages/auth/   session check + cookie helpers used by every app
 packages/ui/     shared components: header, app switcher, form controls
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
@@ -340,15 +522,16 @@ Backups must be in place before any real people are imported.
 | Item | Per year |
 |---|---|
 | Cloudflare Workers, D1, KV (free plan) | $0 |
-| Domain (Cloudflare Registrar, at cost) | ~$10–15 |
+| Domain (`tomoni.co.il`, Israeli registrar: ₪92 with VAT at LiveDNS, 2026-12-22) | ~$25–30 |
 | Resend (free plan) | $0 |
 | Claude API for app features (post-event report, receipts) | ~$5 |
 | GitHub Actions (free minutes for private repos) | $0 |
 | AI review on PRs | open; ~$10–25 if we add a Claude review step |
-| **Total** | **~$15–20** (+ PR review if chosen) |
+| **Total** | **~$30–35**, above the target because .co.il costs more than .com (+ PR review if chosen) |
 
 Accounts the owner creates, all personal and never the employer's:
-- Cloudflare: domain, Workers, D1, R2
+- An Israeli registrar: the domain
+- Cloudflare: DNS, Workers, D1, KV, and R2 later
 - Resend
 - Anthropic API, for the AI features
 - The GitHub repo under `Shaqd`
@@ -359,55 +542,60 @@ Accounts the owner creates, all personal and never the employer's:
 |---|---|---|
 | M0 | Foundations | Skeleton monorepo; CI and deploy to `*.workers.dev`; local dev works. Spike proves in-browser Paybox decryption, sends one email code (needs the domain and Resend), and runs two apps' migrations on one shared database |
 | M1 | Hub + backups | Users, memberships, invites, email-code sign-in, sessions, hub admin pages; nightly backup running |
-| M2 | BBQ core | Events, catalog and event items, bring list with self-assign, registrations, buy list, purchases |
+| M2 | Events core | Event spaces with their roles and guest lists, templates at all three levels, events of both BBQ types, the Past section, catalog and event items, bring list with self-assign, registrations, buy list, purchases |
 | M3 | Paybox | Browser import, matching, review list, create-user-from-payment, payouts vs purchases, onboarding from history |
 | M4 | Inventory and budget | Durable stock, movements, budget engine, meat suggestion, event history views |
 | M5 | AI | Post-event recommendations; receipt photo → purchase lines |
 
 **M0 progress (2026-12-21):**
 - **Done:** skeleton monorepo, CI, the deploy workflow and local dev.
-- **First deploy (2026-12-21):** the hub and the BBQ app run on `*.dahan-eldad.workers.dev`
-  (docs/DEPLOY.md lists the addresses).
-- **Shared database, proven locally and on Cloudflare:** the hub's and the BBQ app's migrations land
-  in one database, each tracked in its own table. Both Workers see the same rows: the deployed BBQ
-  app's `/api/health` reports the hub's `hub_users` table and its own `bbq_events`.
+- **First deploy (2026-12-21):** the hub and the BBQ app, since renamed Events, ran on
+  `*.dahan-eldad.workers.dev`. M1 moves them to `merhavia.tomoni.co.il`.
+- **Shared database, proven locally and on Cloudflare:** the hub's and the BBQ app's migrations landed
+  in one database, each tracked in its own table. Both Workers saw the same rows: the deployed BBQ
+  app's `/api/health` reported the hub's `hub_users` table and its own events table.
 - **In-browser Paybox decryption, proven:** `packages/paybox` decrypts a file encrypted by an
   independent tool (msoffcrypto-tool) with Paybox's settings, byte for byte, in Node and in the
-  browser. A real export opened on the dev-only page `/dev/paybox` (`npm run dev:bbq`), and its HMAC
+  browser. A real export opened on the dev-only page `/events/dev/paybox` (README.md), and its HMAC
   checked out.
-- **Remaining:** one email code (needs the domain and Resend).
+- **Remaining:** one real email code, once the domain and Resend are set up (docs/DEPLOY.md).
 
-**M1 progress (2026-12-21):** planned as five PRs; 1, 2, 3 and 5 are done, and 4 waits for the domain.
+**M1 progress (2026-12-21):** planned as five PRs. The code for all five is written; 4 also
+needs the domain and Resend set up (docs/DEPLOY.md).
 1. **Sign-in, done:** phone number → code by email → a session cookie, sign-out, and
-   `packages/auth`. Locally the code is printed in the terminal. The deployed hub answers "email
-   unavailable" until Resend is set up.
+   `packages/auth`. Locally the code is printed in the terminal.
 2. **Invites and admin pages, done:** the People page (add, edit, disable, app access), invite
    links sent on WhatsApp, one-time sign-in links, and `npm run admin:create` for the first admin.
-3. **The BBQ app requires sign-in, done:** its API checks the session and BBQ access through
+3. **The Events app requires sign-in, done:** its API checks the session and Events access through
    `packages/auth`, and its page sends signed-out people to the hub and back.
-4. Email through Resend (needs the domain; finishes M0's last item too).
+4. **Email and the domain:** codes go out through Resend, both apps move to `merhavia.tomoni.co.il`,
+   the BBQ app becomes the Events app, and `tomoni.co.il` gets its landing page. The first real code
+   that arrives finishes M0's last item too.
 5. **The nightly backup, done:** to Workers KV rather than R2 (no payment method needed), with the
    last backup's time on the People page (§11).
 
 ## 14. Open decisions
 
 - **AI review on PRs:** a Claude review step, a public repo with free tools, or none. Parked.
-- **Domain name:** the owner buys it. Name the community, not the BBQ, in Latin letters.
 - **Off-Cloudflare backup destination.**
+- **Whether to support more than one community.** Either every table gains a community, or each
+  community gets its own copy of the Workers and the database, which needs no schema change. Event
+  spaces make the first easier to add later: the Events app checks the space anyway, so mainly the
+  spaces, people and roles would need a community.
 - **Where receipt photos go:** R2 needs a payment method on the Cloudflare account (found
   2026-12-21, when backups went to KV instead).
 - **Whether to backfill past events** from the Paybox history report.
 - **Cancellation rules** after paying (refunds through Paybox).
 - **Hebrew names** for the hub and the apps.
-- **When and how the UI moves to Hebrew:** strings kept per app, or a translation library. Until
-  then, UI text is written in plain English in the components.
+- **When and how the UI moves to Hebrew:** strings kept per app, or a translation library, which
+  would suit an optional English version too. Until then, UI text is written in plain English in the components.
 
 ## 15. Football predictions app (later, not now)
 
 The 2026 World Cup app (Java/Spring Boot + H2 + React, on a GCP VM) moves here for Euro 2028 and
 becomes tournament-agnostic:
 
-- **Moves onto the shared base.** Subdomain `football.<domain>`, tables `football_*`, hub sign-in
+- **Moves onto the shared base.** Path `/football` on the community's address, tables `football_*`, hub sign-in
   with personal accounts, and predictions entered in the app instead of Excel.
 - **Nations only.** National teams form a shared catalog keyed by FIFA code (Hebrew name, flag).
   Each tournament records which teams take part, their groups and their tiers.

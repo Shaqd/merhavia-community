@@ -2,13 +2,13 @@ import { hashToken, newSessionToken, SESSION_COOKIE } from '@merhavia/auth';
 import { env, exports } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-// The BBQ app trusts the hub's session cookie, checked in the shared database (packages/auth).
+// The Events app trusts the hub's session cookie, checked in the shared database (packages/auth).
 // Sessions are made here the way the hub makes them: a random token, its SHA-256 stored.
 
-const DANA = 1; // BBQ admin
-const YOSSI = 2; // BBQ member
-const RINA = 3; // signed up, but no BBQ access
-const DISABLED = 4; // BBQ member whose account was disabled
+const DANA = 1; // Events admin
+const YOSSI = 2; // Events member
+const RINA = 3; // signed up, but no Events access
+const DISABLED = 4; // Events member whose account was disabled
 
 beforeEach(async () => {
   await env.DB.batch(
@@ -23,11 +23,11 @@ beforeEach(async () => {
     user.bind(YOSSI, 'יוסי כהן', '+972502222222', 'yossi@example.com', 'active'),
     user.bind(RINA, 'רינה כץ', '+972503333333', 'rina@example.com', 'active'),
     user.bind(DISABLED, 'אבי', '+972504444444', 'avi@example.com', 'disabled'),
-    member.bind(DANA, 'bbq', 'admin'),
+    member.bind(DANA, 'events', 'admin'),
     member.bind(DANA, 'hub', 'admin'),
-    member.bind(YOSSI, 'bbq', 'member'),
-    member.bind(RINA, 'hub', 'admin'), // a hub admin is not automatically in the BBQ app
-    member.bind(DISABLED, 'bbq', 'member'),
+    member.bind(YOSSI, 'events', 'member'),
+    member.bind(RINA, 'hub', 'admin'), // a hub admin is not automatically in the Events app
+    member.bind(DISABLED, 'events', 'member'),
   ]);
 });
 
@@ -41,18 +41,18 @@ async function cookieFor(userId: number, expiresAt = '2099-01-01T00:00:00Z'): Pr
 }
 
 function get(path: string, cookie?: string) {
-  return exports.default.fetch(`https://bbq.test/api${path}`, { headers: cookie ? { cookie } : {} });
+  return exports.default.fetch(`https://hub.test/events/api${path}`, { headers: cookie ? { cookie } : {} });
 }
 
-describe('GET /api/me', () => {
-  it("answers with the person and their BBQ role", async () => {
+describe('GET /events/api/me', () => {
+  it("answers with the person and their Events role", async () => {
     const admin = await get('/me', await cookieFor(DANA));
     expect([admin.status, await admin.json()]).toEqual([200, { user: { id: DANA, displayName: 'דנה לוי' }, role: 'admin' }]);
     const member = await get('/me', await cookieFor(YOSSI));
     expect(await member.json()).toEqual({ user: { id: YOSSI, displayName: 'יוסי כהן' }, role: 'member' });
   });
 
-  it('refuses people signed in without BBQ access, and says who they are', async () => {
+  it('refuses people signed in without Events access, and says who they are', async () => {
     const res = await get('/me', await cookieFor(RINA));
     expect([res.status, await res.json()]).toEqual([403, { error: 'no-access', displayName: 'רינה כץ' }]);
   });
