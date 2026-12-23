@@ -13,7 +13,12 @@ export function isJsonRequest(request: Request): boolean {
 export async function readJsonBody(request: Request): Promise<Record<string, unknown> | null> {
   if (!isJsonRequest(request)) return null;
   const body: unknown = await request.json().catch(() => null);
-  return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null;
+  return isRecord(body) ? body : null;
+}
+
+/** Whether a value from JSON is an object with fields: not a list, and not null. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /** A row id from the URL, or null if it can't be one. */

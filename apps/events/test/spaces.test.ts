@@ -1,11 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { call, cookieFor, DANA, DISABLED, INVITED, NOA, resetDatabase, RINA, YOSSI } from './helpers';
-
-// Two spaces. Noa is the admin of the first, where Yossi is a member; Yossi is the admin of the
-// second, where Noa isn't on the guest list. Dana is a community admin and in neither.
-const ADULTS = 1;
-const FAMILIES = 2;
+import { ADULTS, addSpaces, cookieFor, DANA, DISABLED, FAMILIES, FORBIDDEN, INVITED, NOA, NOT_FOUND, resetDatabase, RINA, send, YOSSI } from './helpers';
 
 let dana: string;
 let noa: string;
@@ -13,24 +8,11 @@ let yossi: string;
 
 beforeEach(async () => {
   await resetDatabase();
-  const space = env.DB.prepare('INSERT INTO events_spaces (id, name) VALUES (?, ?)');
-  const member = env.DB.prepare('INSERT INTO events_space_members (space_id, user_id, role) VALUES (?, ?, ?)');
-  await env.DB.batch([
-    space.bind(ADULTS, 'על האש מבוגרים'),
-    space.bind(FAMILIES, 'יום העצמאות'),
-    member.bind(ADULTS, NOA, 'admin'),
-    member.bind(ADULTS, YOSSI, 'member'),
-    member.bind(FAMILIES, YOSSI, 'admin'),
-  ]);
+  await addSpaces();
   dana = await cookieFor(DANA);
   noa = await cookieFor(NOA);
   yossi = await cookieFor(YOSSI);
 });
-
-async function send(method: string, path: string, cookie: string, body?: unknown): Promise<[number, unknown]> {
-  const res = await call(method, path, { cookie, body });
-  return [res.status, await res.json()];
-}
 
 /** Every row of a space's guest list, straight from the database. */
 async function guestList(spaceId: number): Promise<Record<number, string>> {
@@ -39,9 +21,6 @@ async function guestList(spaceId: number): Promise<Record<number, string>> {
     .all<{ user_id: number; role: string }>();
   return Object.fromEntries(results.map((r) => [r.user_id, r.role]));
 }
-
-const NOT_FOUND = [404, { error: 'not-found' }];
-const FORBIDDEN = [403, { error: 'forbidden' }];
 
 describe('seeing spaces', () => {
   it('shows community admins every space, and others only their own', async () => {

@@ -1,6 +1,6 @@
 import { normalizeName, type Role } from '@merhavia/auth';
 import type { Viewer } from '../guard';
-import type { ErrorCode } from '../http';
+import type { Result } from '../http';
 import * as repo from './repository';
 import type { SpacePerson, SpaceRow } from './repository';
 
@@ -12,8 +12,6 @@ import type { SpacePerson, SpaceRow } from './repository';
 
 /** A space as one viewer sees it. The number of guests is left out for those who can't manage it. */
 export type Space = { id: number; name: string; canManage: boolean; guests?: number };
-
-export type Result<T> = { ok: true; data: T } | { ok: false; error: ErrorCode };
 
 export async function listSpaces(db: D1Database, viewer: Viewer): Promise<Space[]> {
   const rows = viewer.isCommunityAdmin ? await repo.listAllSpaces(db, viewer.id) : await repo.listSpacesOf(db, viewer.id);
@@ -73,7 +71,7 @@ export async function setRole(
 }
 
 /** The space, if this viewer may manage it. */
-async function managedSpace(db: D1Database, viewer: Viewer, spaceId: number): Promise<Result<Space>> {
+export async function managedSpace(db: D1Database, viewer: Viewer, spaceId: number): Promise<Result<Space>> {
   const space = await getSpace(db, viewer, spaceId);
   return space.ok && !space.data.canManage ? { ok: false, error: 'forbidden' } : space;
 }

@@ -8,13 +8,14 @@
 //
 // Without --remote it writes to the local development database.
 
-import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { normalizeName } from '../../../packages/auth/src/name.ts';
+import { normalizePhone } from '../../../packages/auth/src/phone.ts';
 import { isoSeconds } from '../../../packages/auth/src/time.ts';
 import { hashToken, newSessionToken } from '../../../packages/auth/src/tokens.ts';
-import { normalizeEmail, normalizePhone } from '../src/worker/fields.ts';
+import { runSql } from '../../../scripts/run-sql.ts';
+import { normalizeEmail } from '../src/worker/email-address.ts';
 import { createAdminSql } from './create-admin-sql.ts';
 
 const DEPLOYED_HUB = 'https://merhavia.tomoni.co.il'; // as in wrangler.jsonc
@@ -54,19 +55,7 @@ const sql = createAdminSql({
   expiresAt: isoSeconds(new Date(now.getTime() + LINK_TTL_HOURS * 3_600_000)),
 });
 
-const hubDir = join(import.meta.dirname, '..');
-const target = values.remote ? ['--remote'] : ['--local', '--persist-to', join(hubDir, '../../.wrangler/state')];
-// Wrangler's own output is a table of empty results; it is shown only if something goes wrong.
-const result = spawnSync('npx', ['wrangler', 'd1', 'execute', 'DB', ...target, '--command', sql], {
-  cwd: hubDir,
-  stdio: ['inherit', 'pipe', 'inherit'],
-  encoding: 'utf8',
-});
-if (result.status !== 0) {
-  console.error(result.stdout);
-  console.error('\nWrangler failed: see its message above. Running this again once it is fixed is safe.');
-  process.exit(result.status ?? 1);
-}
+runSql(sql, { appDir: join(import.meta.dirname, '..'), remote: values.remote });
 
 const hub = values['hub-url'] ?? (values.remote ? DEPLOYED_HUB : LOCAL_HUB);
 console.log(`

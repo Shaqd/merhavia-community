@@ -1,0 +1,143 @@
+import { MAX_NAME_LENGTH } from '@merhavia/auth';
+import { Field, INPUT } from '@merhavia/ui';
+import {
+  EVENT_TYPES,
+  MAX_AMOUNT,
+  MAX_EXTRA,
+  MAX_LOCATION_LENGTH,
+  type EventType,
+  type Price,
+  type Settings,
+} from '../shared/settings';
+
+// The form fields for an event's settings.
+
+/** Settings as they are being typed: amounts in shekels, and those of every kind of price kept. */
+export type Draft = {
+  title: string;
+  location: string;
+  price: Price['kind'];
+  fixed: string;
+  adult: string;
+  child: string;
+  extras: Record<string, string>;
+};
+
+export function toDraft({ title, location, price, extras }: Settings): Draft {
+  return {
+    title,
+    location,
+    price: price.kind,
+    fixed: price.kind === 'fixed' ? shekels(price.amount) : '',
+    adult: price.kind === 'per_person' ? shekels(price.adult) : '',
+    child: price.kind === 'per_person' ? shekels(price.child) : '',
+    extras: Object.fromEntries(Object.entries(extras).map(([key, value]) => [key, String(value)])),
+  };
+}
+
+export function fromDraft({ title, location, price, fixed, adult, child, extras }: Draft): Settings {
+  const prices: Record<Price['kind'], Price> = {
+    free: { kind: 'free' },
+    fixed: { kind: 'fixed', amount: agorot(fixed) },
+    per_person: { kind: 'per_person', adult: agorot(adult), child: agorot(child) },
+  };
+  return {
+    title,
+    location,
+    price: prices[price],
+    extras: Object.fromEntries(Object.entries(extras).map(([key, value]) => [key, Number(value)])),
+  };
+}
+
+const shekels = (amount: number) => String(amount / 100);
+const agorot = (typed: string) => Math.round(Number(typed) * 100);
+
+const PRICE_KINDS: Record<Price['kind'], string> = {
+  free: 'Free',
+  fixed: 'Fixed, for each registration',
+  per_person: 'Per person',
+};
+
+type Props = { type: EventType; draft: Draft; onChange: (draft: Draft) => void };
+
+export function SettingsFields({ type, draft, onChange }: Props) {
+  const set = (changes: Partial<Draft>) => onChange({ ...draft, ...changes });
+  return (
+    <>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Event title">
+          <input
+            required
+            dir="auto"
+            maxLength={MAX_NAME_LENGTH}
+            value={draft.title}
+            onChange={(e) => set({ title: e.target.value })}
+            className={INPUT}
+          />
+        </Field>
+        <Field label="Location (optional)">
+          <input
+            dir="auto"
+            maxLength={MAX_LOCATION_LENGTH}
+            value={draft.location}
+            onChange={(e) => set({ location: e.target.value })}
+            className={INPUT}
+          />
+        </Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <div className="sm:col-span-2">
+          <Field label="Price">
+            <select value={draft.price} onChange={(e) => set({ price: e.target.value as Price['kind'] })} className={INPUT}>
+              {Object.entries(PRICE_KINDS).map(([kind, label]) => (
+                <option key={kind} value={kind}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        </div>
+        {draft.price === 'fixed' && <Amount label="Amount (₪)" min={0.01} value={draft.fixed} onChange={(fixed) => set({ fixed })} />}
+        {draft.price === 'per_person' && (
+          <>
+            <Amount label="Adult (₪)" min={0.01} value={draft.adult} onChange={(adult) => set({ adult })} />
+            <Amount label="Child (₪)" min={0} value={draft.child} onChange={(child) => set({ child })} />
+          </>
+        )}
+      </div>
+      {Object.entries(EVENT_TYPES[type].extras).map(([key, label]) => (
+        <Field key={key} label={label}>
+          <input
+            type="number"
+            required
+            min={0}
+            max={MAX_EXTRA}
+            value={draft.extras[key] ?? ''}
+            onChange={(e) => set({ extras: { ...draft.extras, [key]: e.target.value } })}
+            className={`${INPUT} w-28`}
+          />
+        </Field>
+      ))}
+    </>
+  );
+}
+
+type AmountProps = { label: string; min: number; value: string; onChange: (value: string) => void };
+
+function Amount({ label, min, value, onChange }: AmountProps) {
+  return (
+    <Field label={label}>
+      <input
+        type="number"
+        inputMode="decimal"
+        required
+        min={min}
+        max={MAX_AMOUNT / 100}
+        step={0.01}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={INPUT}
+      />
+    </Field>
+  );
+}

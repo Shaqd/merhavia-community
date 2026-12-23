@@ -280,7 +280,8 @@ Everyone is a signed-in member of the community, and sees only the spaces they b
   the page hiding them.
 - **The hub decides who can open the Events app; the Events app decides the rest.** A community admin is
   the hub's `admin` role for Events. The other roles are in the app's own tables, and the app admin is
-  set by a script, like the first hub admin.
+  set by a script (docs/DEPLOY.md), like the first hub admin. An app admin needs access to the Events app
+  from the hub like anyone else.
 - **An event admin's access ends when the event is closed or cancelled.** They can't run the Paybox
   import, because the export covers the whole group's payments and not one event's.
 - **Space admins build the guest list from people who already have access to the Events app.** Adding a
@@ -308,7 +309,14 @@ can be used as it is, with nothing left to fill in but the date.
 - **Every copy remembers its origin:** which template it came from, and an unchanged snapshot of that
   template at that moment. "Reset to defaults" goes back to the snapshot, so a later change to the
   original doesn't slip in.
-- **Templates are hidden, never deleted,** so an origin can always be looked up.
+- **"Reset to defaults" only fills in the form.** Nothing changes until it is saved, so it can be checked
+  or dropped first.
+- **Templates are hidden, never deleted,** so an origin can always be looked up. A hidden common template
+  can't be copied anymore.
+- **A template has a name of its own,** apart from the event title it sets, to tell variations apart. Its
+  type is chosen once and never changes.
+- **Only those who manage a space see its templates,** at `/events/spaces/3/templates`. The common ones are
+  at `/events/templates`, for the app admin.
 - **To use a common template the space doesn't have yet,** its admins copy it into the space first.
 
 | Setting | Examples |
@@ -322,7 +330,8 @@ can be used as it is, with nothing left to fill in but the date.
 
 The date, status, guest list, registrations and admins aren't in a template: they belong to one event or
 to the space. The first common templates: a shared BBQ with a price per person, a shared BBQ with a fixed
-price, and a bring-your-own BBQ.
+price, and a bring-your-own BBQ. A migration adds them, with the amounts from the table above (§6, Price)
+as examples for the app admin to change.
 
 ### Creating an event (decided 2026-12-22)
 - **An admin picks the space, one of its templates, and the date.** Every other setting is filled in and
@@ -458,8 +467,8 @@ Events:
 - **Spaces and roles:** `events_spaces` (name, Paybox group, whether it is temporary),
   `events_space_members` (person and role in a space: `member` | `admin`),
   `events_event_admins` (person and event), `events_app_admins`
-- **Templates:** `events_templates` (its space, or none for a common one; the settings as JSON; the
-  template it came from and that template's snapshot)
+- **Templates:** `events_templates` (its space, or none for a common one; name, type and whether it is
+  hidden; the settings as JSON; the template it came from and that template's snapshot)
 - **Events and items:** `events_events` (with its space, a `type`, a JSON `details` column, and its
   template's id and snapshot, §6), `events_catalog_items`, `events_event_items` (copied from the
   template, one row each, since people sign up for them), `events_bring_assignments`. M1's
@@ -480,10 +489,11 @@ Events:
 apps/hub/        Worker + React, migrations/ (hub_ tables)
 apps/events/     Worker + React, migrations/ (events_ tables)
 apps/landing/    the page at tomoni.co.il: static HTML, no code and no tables
-packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rule for names
+packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rules for
+                 names and phone numbers
 packages/ui/     what every app's pages share: header, links, styles, calls to the app's API
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
-scripts/         repo checks, e.g. the cross-app table-write check
+scripts/         repo checks, e.g. the cross-app table-write check, and what the apps' own scripts share
 docs/            this file, DEPLOY.md
 .github/workflows/
 ```
@@ -585,8 +595,10 @@ Accounts the owner creates, all personal and never the employer's:
 
 **M2, planned as six PRs (2026-12-23).** Each builds on the one before:
 1. **Event spaces, done:** creating and renaming spaces, their guest lists, and space admins.
-2. **Templates:** common ones and each space's copies, with prices and "Reset to defaults", and the app
-   admin, who edits the common ones.
+2. **Templates, done:** common ones and each space's copies, with prices and "Reset to defaults", and the
+   app admin, who edits the common ones. What is hidden from members joins the settings in PR 4, and items
+   in PRs 5 and 6. Settings saved before that won't have the new fields, so from PR 4 on, reading them has
+   to fill in the defaults. For what is hidden, the default is hidden.
 3. **Events:** created from a template, with or without a space (temporary spaces), then opened, closed or
    cancelled. Event admins and the Past sections.
 4. **Registration:** a household's adults and children, and what it owes. What each event hides from

@@ -12,9 +12,9 @@ const get = (path: string, cookie?: string) => call('GET', path, { cookie });
 describe('GET /events/api/me', () => {
   it('answers with the person, and whether they are a community admin', async () => {
     const admin = await get('/me', await cookieFor(DANA));
-    expect([admin.status, await admin.json()]).toEqual([200, { id: DANA, displayName: 'דנה לוי', isCommunityAdmin: true }]);
+    expect([admin.status, await admin.json()]).toEqual([200, { id: DANA, displayName: 'דנה לוי', isAppAdmin: false, isCommunityAdmin: true }]);
     const member = await get('/me', await cookieFor(YOSSI));
-    expect(await member.json()).toEqual({ id: YOSSI, displayName: 'יוסי כהן', isCommunityAdmin: false });
+    expect(await member.json()).toEqual({ id: YOSSI, displayName: 'יוסי כהן', isAppAdmin: false, isCommunityAdmin: false });
   });
 
   it('refuses people signed in without Events access, and says who they are', async () => {

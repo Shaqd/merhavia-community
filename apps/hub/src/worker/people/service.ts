@@ -1,5 +1,4 @@
-import { APPS, isAppId, normalizeName, type AppId, type Role, type SignedInUser } from '@merhavia/auth';
-import { normalizePhone } from '../fields';
+import { APPS, isAppId, isRecord, normalizeName, normalizePhone, type AppId, type Role, type SignedInUser } from '@merhavia/auth';
 import { createLink, type NewLink } from '../links/service';
 import * as repo from './repository';
 import type { Person } from './repository';
@@ -118,9 +117,7 @@ function parsePersonInput(body: Record<string, unknown>): { ok: true; input: Per
     input.disabled = body.disabled;
   }
   if (body.roles !== undefined) {
-    if (typeof body.roles !== 'object' || body.roles === null || Array.isArray(body.roles)) {
-      return { ok: false, error: 'invalid-role' };
-    }
+    if (!isRecord(body.roles)) return { ok: false, error: 'invalid-role' };
     for (const [app, role] of Object.entries(body.roles)) {
       if (!isAppId(app)) return { ok: false, error: 'invalid-role' };
       const allowed: readonly Role[] = APPS[app].roles;
