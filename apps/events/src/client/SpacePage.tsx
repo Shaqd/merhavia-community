@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH } from '@merhavia/auth';
-import { ErrorText, INPUT, PageLink, PRIMARY, SECONDARY } from '@merhavia/ui';
+import { BackLink, ErrorText, INPUT, LINK, Loading, PageLink, PRIMARY, SECONDARY, TITLE } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me, type Space } from './api';
 import { GuestList } from './GuestList';
@@ -19,11 +19,9 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
 
   return (
     <section className="mx-auto mt-6 max-w-4xl">
-      <PageLink to={HOME} className="text-sm text-stone-600 underline">
-        ← All spaces
-      </PageLink>
+      <BackLink to={HOME}>All spaces</BackLink>
       {space === null ? (
-        <div className="mt-4">{error ? <ErrorText text={error} /> : <p className="text-sm text-stone-500">Loading…</p>}</div>
+        <div className="mt-4">{error ? <ErrorText text={error} /> : <Loading />}</div>
       ) : (
         <>
           {renaming ? (
@@ -36,19 +34,19 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
             />
           ) : (
             <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-semibold">
+              <h2 className={TITLE}>
                 <bdi>{space.name}</bdi>
               </h2>
               {me.isCommunityAdmin && (
-                <button type="button" onClick={() => setRenaming(true)} className="text-sm underline">
+                <button type="button" onClick={() => setRenaming(true)} className={`${LINK} text-sm`}>
                   Rename
                 </button>
               )}
             </div>
           )}
-          <p className="mt-2 text-sm text-stone-600">No events yet.</p>
+          <p className="mt-2 text-sm text-soft">No events yet.</p>
           {space.canManage && (
-            <PageLink to={spaceTemplatesPath(space.id)} className="mt-2 inline-block text-sm underline">
+            <PageLink to={spaceTemplatesPath(space.id)} className={`${LINK} mt-2 inline-block text-sm`}>
               Templates
             </PageLink>
           )}
@@ -85,7 +83,7 @@ function RenameForm({ space, onDone }: { space: Space; onDone: (renamed?: Space)
         maxLength={MAX_NAME_LENGTH}
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className={`${INPUT} min-w-0 flex-1 bg-white`}
+        className={`${INPUT} min-w-0 flex-1 bg-panel`}
       />
       <button type="submit" disabled={busy} className={PRIMARY}>
         {busy ? 'Saving…' : 'Save'}

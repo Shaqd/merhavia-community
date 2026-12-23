@@ -117,6 +117,16 @@ tournaments) later.
 | Email | Resend free plan: 3,000 emails/month, 100/day, 3 domains (checked 2026-12-22). One HTTP call, so no SDK |
 | AI | Claude API on a personal Anthropic account. The key is a Cloudflare secret, never in the repo |
 
+### How the pages look (decided 2026-12-23)
+The graphic design comes later (§14). Until then, the pages are built so that it can change in one place,
+`packages/ui`, without touching each page:
+
+- **Colours have names for what they are for,** such as `panel`, `soft` and `ember`, in `theme.css`. Changing
+  the seven values recolours every app. For now they are the landing page's colours.
+- **Shared pieces carry the rest of the style:** titles, buttons, links, fields, boxes, labels and messages.
+  A page adds only its own layout to them.
+- **Lint refuses a page that uses a colour of its own,** so this stays true as pages are added.
+
 ## 5. Identity and sign-in (hub)
 
 - **People live in the hub.**
@@ -491,7 +501,7 @@ apps/events/     Worker + React, migrations/ (events_ tables)
 apps/landing/    the page at tomoni.co.il: static HTML, no code and no tables
 packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rules for
                  names and phone numbers
-packages/ui/     what every app's pages share: header, links, styles, calls to the app's API
+packages/ui/     what every app's pages share: colours, styles, header, links, calls to the app's API
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. the cross-app table-write check, and what the apps' own scripts share
 docs/            this file, DEPLOY.md
@@ -621,6 +631,7 @@ A column or table arrives with the PR that first uses it, so §8 runs ahead of t
 - **Whether to backfill past events** from the Paybox history report.
 - **Cancellation rules** after paying (refunds through Paybox).
 - **Hebrew names** for the hub and the apps.
+- **The graphic design:** logo, icons and pictures. Later (owner's choice, 2026-12-23); §4 keeps it easy to add.
 - **When and how the UI moves to Hebrew:** strings kept per app, or a translation library, which
   would suit an optional English version too. Until then, UI text is written in plain English in the components.
 

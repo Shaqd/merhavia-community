@@ -1,8 +1,7 @@
-import { ErrorText, Field, INPUT, PageLink, PANEL, SECONDARY } from '@merhavia/ui';
+import { BackLink, Badge, ErrorText, Field, INPUT, LINK, Loading, PANEL, SECONDARY, TITLE } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { EVENT_TYPES, type EventType } from '../shared/settings';
 import { api, errorMessage, type Space, type Template } from './api';
-import { Badge } from './Badge';
 import { HOME, spacePath } from './paths';
 import { priceText } from './price';
 import { TemplateForm } from './TemplateForm';
@@ -27,15 +26,14 @@ export function CommonTemplates() {
 
   return (
     <section className="mx-auto mt-6 max-w-3xl">
-      <PageLink to={HOME} className="text-sm text-stone-600 underline">
-        ← Events
-      </PageLink>
-      <h2 className="mt-2 text-xl font-semibold">Common templates</h2>
-      <p className="mt-1 text-sm text-stone-600">
-        Every space can copy these. Changing one doesn't change the copies made from it.
+      <BackLink to={HOME}>Events</BackLink>
+      <h2 className={`${TITLE} mt-2`}>Common templates</h2>
+      <p className="mt-1 text-sm text-soft">
+        Starting points for new events. Each space copies the ones it needs, and changing one here doesn't change those
+        copies. Only app admins see this page.
       </p>
       <ErrorText text={error} />
-      {templates === null && !error && <p className="mt-4 text-sm text-stone-500">Loading…</p>}
+      {templates === null && !error && <Loading className="mt-4" />}
       {templates && (
         <>
           <TemplateList templates={templates} open={open} onOpen={setOpen} onChange={setTemplates} />
@@ -80,15 +78,13 @@ export function SpaceTemplates({ spaceId }: { spaceId: number }) {
   const own = (templates ?? []).filter((t) => !t.hidden);
   return (
     <section className="mx-auto mt-6 max-w-3xl">
-      <PageLink to={spacePath(spaceId)} className="text-sm text-stone-600 underline">
-        ← {space ? <bdi>{space.name}</bdi> : 'The space'}
-      </PageLink>
-      <h2 className="mt-2 text-xl font-semibold">Templates</h2>
-      <p className="mt-1 text-sm text-stone-600">
+      <BackLink to={spacePath(spaceId)}>{space ? <bdi>{space.name}</bdi> : 'The space'}</BackLink>
+      <h2 className={`${TITLE} mt-2`}>Templates</h2>
+      <p className="mt-1 text-sm text-soft">
         An event starts as a copy of one of these. Changing a template doesn't change events made from it.
       </p>
       <ErrorText text={error} />
-      {templates === null && !error && <p className="mt-4 text-sm text-stone-500">Loading…</p>}
+      {templates === null && !error && <Loading className="mt-4" />}
       {templates && (
         <>
           <TemplateList templates={templates} open={open} onOpen={setOpen} onChange={setTemplates} />
@@ -136,18 +132,20 @@ function TemplateList({ templates, open, onOpen, onChange }: TemplateListProps) 
         />
       )}
       {shown.length === 0 ? (
-        <p className="mt-4 text-sm text-stone-600">No templates yet. Add the first one below.</p>
+        <p className="mt-4 text-sm text-soft">No templates yet. Add the first one below.</p>
       ) : (
         <ul className={`${PANEL} mt-4 text-sm`}>
           {shown.map((template) => (
             <li
               key={template.id}
-              className={`flex items-center gap-3 border-b border-stone-100 px-4 py-3 last:border-0 ${template.hidden ? 'text-stone-500' : ''}`}
+              className={`flex items-center gap-3 border-b border-faint px-4 py-3 last:border-0 ${template.hidden ? 'text-soft' : ''}`}
             >
               <div>
-                <bdi className="font-medium">{template.name}</bdi>
-                {template.hidden && <Badge style="bg-stone-200 text-stone-600">hidden</Badge>}
-                <p className="mt-0.5 text-stone-600">
+                <div className="flex items-center gap-2">
+                  <bdi className="font-medium">{template.name}</bdi>
+                  {template.hidden && <Badge tone="quiet">hidden</Badge>}
+                </div>
+                <p className="mt-0.5 text-soft">
                   {EVENT_TYPES[template.type].name} · {priceText(template.settings.price)}
                 </p>
               </div>
@@ -155,7 +153,7 @@ function TemplateList({ templates, open, onOpen, onChange }: TemplateListProps) 
                 type="button"
                 onClick={() => onOpen({ type: template.type, template })}
                 aria-label={`Edit: ${template.name}`}
-                className="ms-auto underline"
+                className={`${LINK} ms-auto`}
               >
                 Edit
               </button>
@@ -185,12 +183,12 @@ function Picker({ label, button, onPick, children }: PickerProps) {
     <form onSubmit={pick} className="mt-6 flex flex-wrap items-end gap-2">
       <div className="min-w-0">
         <Field label={label}>
-          <select name="picked" required className={`${INPUT} max-w-full bg-white`}>
+          <select name="picked" required className={`${INPUT} max-w-full bg-panel`}>
             {children}
           </select>
         </Field>
       </div>
-      <button type="submit" disabled={busy} className={`${SECONDARY} bg-white py-2.5`}>
+      <button type="submit" disabled={busy} className={`${SECONDARY} bg-panel py-2.5`}>
         {button}
       </button>
     </form>

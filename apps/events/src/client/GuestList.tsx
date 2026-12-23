@@ -1,8 +1,7 @@
 import type { Role } from '@merhavia/auth';
-import { byHebrewName, ErrorText, INPUT, PANEL } from '@merhavia/ui';
+import { Badge, byHebrewName, ErrorText, HEADING, INPUT, LINK, Loading, PANEL } from '@merhavia/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, errorMessage, type SpacePerson } from './api';
-import { Badge } from './Badge';
 
 /**
  * A space's guest list, and the rest of the community to add from: whoever has access to the Events app.
@@ -33,7 +32,7 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
   }
 
   if (people === null) {
-    return <div className="mt-6">{error ? <ErrorText text={error} /> : <p className="text-sm text-stone-500">Loading…</p>}</div>;
+    return <div className="mt-6">{error ? <ErrorText text={error} /> : <Loading />}</div>;
   }
 
   const sorted = [...people].sort((a, b) => byHebrewName(a.displayName, b.displayName));
@@ -44,13 +43,13 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
   function row(person: SpacePerson, actions: ReactNode) {
     const sharesName = people!.some((p) => p.id !== person.id && p.displayName === person.displayName);
     return (
-      <li key={person.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-stone-100 px-3 py-2 last:border-0">
-        <span>
+      <li key={person.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-faint px-3 py-2 last:border-0">
+        <span className="flex flex-wrap items-center gap-2">
           <bdi>{person.displayName}</bdi>
-          {sharesName && <span className="text-stone-500"> (phone ends in {person.phoneEnd})</span>}
-          {person.role === 'admin' && <Badge style="bg-stone-900 text-white">space admin</Badge>}
-          {person.access === 'invited' && <Badge style="bg-amber-100 text-amber-800">hasn't signed up yet</Badge>}
-          {person.access === 'none' && <Badge style="bg-stone-200 text-stone-600">no access to Events</Badge>}
+          {sharesName && <span className="text-soft">(phone ends in {person.phoneEnd})</span>}
+          {person.role === 'admin' && <Badge tone="strong">space admin</Badge>}
+          {person.access === 'invited' && <Badge tone="waiting">hasn't signed up yet</Badge>}
+          {person.access === 'none' && <Badge tone="quiet">no access to Events</Badge>}
         </span>
         <span className="ms-auto flex gap-3 whitespace-nowrap">{actions}</span>
       </li>
@@ -64,7 +63,7 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
         disabled={saving.has(person.id)}
         onClick={() => setRole(person, role)}
         aria-label={`${label}: ${person.displayName}`}
-        className="underline disabled:opacity-60"
+        className={LINK}
       >
         {label}
       </button>
@@ -76,10 +75,10 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
       <ErrorText text={error} />
       <div className="grid items-start gap-6 text-sm md:grid-cols-2">
         <section>
-          <h3 className="text-base font-semibold">Guest list ({guests.length})</h3>
-          <p className="mt-1 text-stone-600">They see this space and its events.</p>
+          <h3 className={HEADING}>Guest list ({guests.length})</h3>
+          <p className="mt-1 text-soft">They see this space and its events.</p>
           {guests.length === 0 ? (
-            <p className="mt-3 text-stone-500">Nobody yet.</p>
+            <p className="mt-3 text-soft">Nobody yet.</p>
           ) : (
             <ul className={LIST}>
               {guests.map((person) =>
@@ -99,10 +98,10 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
         </section>
 
         <section>
-          <h3 className="text-base font-semibold">Add people</h3>
-          <p className="mt-1 text-stone-600">Someone missing? A hub admin gives them access to Events first.</p>
+          <h3 className={HEADING}>Add people</h3>
+          <p className="mt-1 text-soft">Someone missing? A hub admin gives them access to Events first.</p>
           {others.length === 0 ? (
-            <p className="mt-3 text-stone-500">Everyone with access to Events is on the list.</p>
+            <p className="mt-3 text-soft">Everyone with access to Events is on the list.</p>
           ) : (
             <>
               <input
@@ -112,10 +111,10 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
                 dir="auto"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className={`${INPUT} mt-3 w-full bg-white`}
+                className={`${INPUT} mt-3 w-full bg-panel`}
               />
               {found.length === 0 ? (
-                <p className="mt-3 text-stone-500">Nobody by that name.</p>
+                <p className="mt-3 text-soft">Nobody by that name.</p>
               ) : (
                 <ul className={`${LIST} max-h-96 overflow-y-auto`}>{found.map((person) => row(person, action(person, 'Add', 'member')))}</ul>
               )}

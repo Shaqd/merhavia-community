@@ -66,7 +66,7 @@ apps/events/     the Events app: Worker (Hono) + React, migrations/ for events_*
 apps/landing/    the page at tomoni.co.il: one static HTML file in Hebrew
 packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rules for
                  names and phone numbers
-packages/ui/     what every app's pages share: header, links, styles, calls to the app's API
+packages/ui/     what every app's pages share: colours, styles, header, links, calls to the app's API
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. that each app writes only its own tables, and what the apps' scripts share
 docs/            design and deploy notes

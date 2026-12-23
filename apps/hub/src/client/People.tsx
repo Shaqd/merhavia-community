@@ -1,5 +1,20 @@
 import { APPS, isAppId, type Role } from '@merhavia/auth';
-import { byHebrewName, ErrorText, INPUT, PageLink, PANEL, PRIMARY, SECONDARY } from '@merhavia/ui';
+import {
+  BackLink,
+  Badge,
+  byHebrewName,
+  ErrorText,
+  Field,
+  HEADING,
+  INPUT,
+  LINK,
+  Loading,
+  PANEL,
+  PRIMARY,
+  SECONDARY,
+  SUCCESS_PANEL,
+  TITLE,
+} from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, type BackupInfo, type NewLink, type Person, type User } from './api';
 import { errorMessage, formatPhone } from './ui';
@@ -37,11 +52,9 @@ export function People({ me }: { me: User }) {
 
   return (
     <section className="mx-auto mt-6 max-w-5xl">
-      <PageLink to="/" className="text-sm text-stone-600 underline">
-        ← Home
-      </PageLink>
+      <BackLink to="/">Home</BackLink>
       <div className="mt-2 flex items-center justify-between">
-        <h2 className="text-xl font-semibold">People</h2>
+        <h2 className={TITLE}>People</h2>
         <button type="button" onClick={() => open({ kind: 'new' })} className={PRIMARY}>
           Add person
         </button>
@@ -64,16 +77,12 @@ export function People({ me }: { me: User }) {
       )}
       {shownLink && <LinkBox {...shownLink} />}
 
-      {loadError && (
-        <p role="alert" className="mt-4 text-sm text-red-700">
-          {loadError}
-        </p>
-      )}
-      {people === null && !loadError && <p className="mt-4 text-sm text-stone-500">Loading…</p>}
+      <ErrorText text={loadError} className="mt-4" />
+      {people === null && !loadError && <Loading className="mt-4" />}
       {people !== null && (
         <div className={`${PANEL} mt-4 overflow-x-auto`}>
           <table className="w-full text-start text-sm">
-            <thead className="border-b border-stone-200 bg-stone-50 text-stone-600">
+            <thead className="border-b border-line bg-ground text-soft">
               <tr>
                 {['Name', 'Phone', 'Email', 'Status', 'Access', ''].map((heading) => (
                   <th key={heading} className="px-3 py-2 text-start font-medium">
@@ -86,7 +95,7 @@ export function People({ me }: { me: User }) {
               {[...people]
                 .sort((a, b) => byHebrewName(a.displayName, b.displayName))
                 .map((person) => (
-                  <tr key={person.id} className="border-b border-stone-100 last:border-0">
+                  <tr key={person.id} className="border-b border-faint last:border-0">
                     <td className="px-3 py-2 whitespace-nowrap">
                       <bdi>{person.displayName}</bdi>
                     </td>
@@ -99,7 +108,7 @@ export function People({ me }: { me: User }) {
                     </td>
                     <td className="px-3 py-2">{accessText(person)}</td>
                     <td className="px-3 py-2 text-end">
-                      <button type="button" onClick={() => open({ kind: 'edit', id: person.id })} className="underline">
+                      <button type="button" onClick={() => open({ kind: 'edit', id: person.id })} className={LINK}>
                         Edit
                       </button>
                     </td>
@@ -173,17 +182,15 @@ function PersonForm({
   return (
     <form onSubmit={save} className={`${PANEL} mt-4 flex flex-col gap-4 p-4`}>
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold">{person === null ? 'Add a person' : <bdi>{person.displayName}</bdi>}</h3>
+        <h3 className={HEADING}>{person === null ? 'Add a person' : <bdi>{person.displayName}</bdi>}</h3>
         {person && <StatusBadge status={person.status} />}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Name
+        <Field label="Name">
           <input required dir="auto" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className={INPUT} />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Phone number
+        </Field>
+        <Field label="Phone number">
           <input
             type="tel"
             required
@@ -193,19 +200,18 @@ function PersonForm({
             onChange={(e) => setPhone(e.target.value)}
             className={INPUT}
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          {APPS.events.name}
+        </Field>
+        <Field label={APPS.events.name}>
           <select value={eventsRole} onChange={(e) => setEventsRole(e.target.value as Role | '')} className={INPUT}>
             <option value="">No access</option>
             <option value="member">Member</option>
             <option value="admin">Admin</option>
           </select>
-        </label>
+        </Field>
         <label className="flex items-center gap-2 self-end py-2 text-sm font-medium">
           <input type="checkbox" checked={hubAdmin} disabled={isMe} onChange={(e) => setHubAdmin(e.target.checked)} />
           Hub admin: manages people
-          {isMe && <span className="font-normal text-stone-500">(not for yourself)</span>}
+          {isMe && <span className="font-normal text-soft">(not for yourself)</span>}
         </label>
       </div>
 
@@ -229,7 +235,7 @@ function PersonForm({
         </button>
       </div>
       {person?.status === 'active' && (
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-soft">
           A one-time sign-in link is for when email isn't working. Anyone with it can sign in as this person once,
           within 24 hours.
         </p>
@@ -250,7 +256,7 @@ function LinkBox({ person, link }: ShownLink) {
   const whatsapp = `https://wa.me/${person.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className="mt-4 rounded-lg border border-green-300 bg-green-50 p-4 text-sm">
+    <div className={`${SUCCESS_PANEL} mt-4 p-4 text-sm`}>
       <p>
         {invite ? 'Invite link' : 'One-time sign-in link'} for <bdi className="font-medium">{person.displayName}</bdi>,
         valid until {until}. Send it only to them.
@@ -262,7 +268,7 @@ function LinkBox({ person, link }: ShownLink) {
           dir="ltr"
           value={url}
           onFocus={(e) => e.target.select()}
-          className={`${INPUT} min-w-0 flex-1 bg-white text-sm`}
+          className={`${INPUT} min-w-0 flex-1 bg-panel text-sm`}
         />
         <button
           type="button"
@@ -281,12 +287,8 @@ function LinkBox({ person, link }: ShownLink) {
 }
 
 function StatusBadge({ status }: { status: Person['status'] }) {
-  const style = {
-    active: 'bg-green-100 text-green-800',
-    invited: 'bg-amber-100 text-amber-800',
-    disabled: 'bg-stone-200 text-stone-600',
-  }[status];
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${style}`}>{status}</span>;
+  const tone = { active: 'good', invited: 'waiting', disabled: 'quiet' } as const;
+  return <Badge tone={tone[status]}>{status}</Badge>;
 }
 
 function roleOf(person: Person | null, app: string): Role | null {
@@ -316,16 +318,17 @@ function BackupStatus() {
   if (status === null) return null;
   const { latest, stale } = status;
   if (latest === null) {
-    return <p className="mt-1 text-sm text-stone-600">No backups yet. One runs every night at 01:30 UTC.</p>;
+    return <p className="mt-1 text-sm text-soft">No backups yet. One runs every night at 01:30 UTC.</p>;
   }
   const when = new Date(latest.takenAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const size = `${Math.max(1, Math.round(latest.bytes / 1024))} KB`;
   return stale ? (
-    <p role="alert" className="mt-1 text-sm text-red-700">
-      The last backup is from {when}. Backups run nightly, so check the hub Worker's logs (docs/DEPLOY.md).
-    </p>
+    <ErrorText
+      className="mt-1"
+      text={`The last backup is from ${when}. Backups run nightly, so check the hub Worker's logs (docs/DEPLOY.md).`}
+    />
   ) : (
-    <p className="mt-1 text-sm text-stone-600">
+    <p className="mt-1 text-sm text-soft">
       Last backup: {when} · {size}
     </p>
   );

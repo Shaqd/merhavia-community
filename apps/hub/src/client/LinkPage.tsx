@@ -1,4 +1,4 @@
-import { CARD, ErrorText, INPUT, LINK, PRIMARY, type Result } from '@merhavia/ui';
+import { CARD, ErrorText, Field, INPUT, LINK, Loading, PRIMARY, SuccessText, TITLE, type Result } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, type User } from './api';
 import { CodeField, errorMessage } from './ui';
@@ -70,27 +70,23 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
 
   return (
     <section className={CARD}>
-      {step.kind === 'checking' && <p className="text-sm text-stone-500">Checking your link…</p>}
+      {step.kind === 'checking' && <Loading text="Checking your link…" />}
 
       {step.kind === 'invalid' && (
         <>
-          <h2 className="text-xl font-semibold">This link doesn't work</h2>
-          <p className="mt-2 text-sm text-stone-700">{errorMessage({ ok: false, error: 'link-invalid', details: {} })}</p>
+          <h2 className={TITLE}>This link doesn't work</h2>
+          <p className="mt-2 text-sm">{errorMessage({ ok: false, error: 'link-invalid', details: {} })}</p>
         </>
       )}
 
-      {step.kind === 'error' && (
-        <p role="alert" className="text-sm text-red-700">
-          Can't reach the server. Reload the page to try again.
-        </p>
-      )}
+      {step.kind === 'error' && <ErrorText text="Can't reach the server. Reload the page to try again." />}
 
       {step.kind === 'sign-in' && (
         <div className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">
+          <h2 className={TITLE}>
             Hi, <bdi>{step.displayName}</bdi>
           </h2>
-          <p className="text-sm text-stone-700">This link signs you in on this device. It works once.</p>
+          <p className="text-sm">This link signs you in on this device. It works once.</p>
           <ErrorText text={error} />
           <button type="button" onClick={signIn} disabled={busy} className={PRIMARY}>
             {busy ? 'Signing in…' : 'Sign in'}
@@ -100,14 +96,13 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
 
       {step.kind === 'email' && (
         <form onSubmit={sendCode} className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">
+          <h2 className={TITLE}>
             Welcome, <bdi>{step.displayName}</bdi>
           </h2>
-          <p className="text-sm text-stone-700">
+          <p className="text-sm">
             Enter your email address. We'll send a code to confirm it, and your sign-in codes will go there too.
           </p>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Email
+          <Field label="Email">
             <input
               type="email"
               inputMode="email"
@@ -118,7 +113,7 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
               onChange={(e) => setEmail(e.target.value)}
               className={INPUT}
             />
-          </label>
+          </Field>
           <ErrorText text={error} />
           <button type="submit" disabled={busy} className={PRIMARY}>
             {busy ? 'Sending…' : 'Send code'}
@@ -128,14 +123,14 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
 
       {step.kind === 'code' && (
         <form onSubmit={accept} className="flex flex-col gap-3">
-          <h2 className="text-xl font-semibold">Check your email</h2>
-          <p className="text-sm text-stone-700">
+          <h2 className={TITLE}>Check your email</h2>
+          <p className="text-sm">
             We sent a 6-digit code to <bdi className="font-medium">{step.email}</bdi>. If you don't see it, check your
             spam folder.
           </p>
           <CodeField value={code} onChange={setCode} />
           <ErrorText text={error} />
-          {notice && <p className="text-sm text-green-700">{notice}</p>}
+          <SuccessText text={notice} />
           <button type="submit" disabled={busy} className={PRIMARY}>
             {busy ? 'Checking…' : 'Confirm'}
           </button>

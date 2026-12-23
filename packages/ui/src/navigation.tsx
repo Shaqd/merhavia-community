@@ -35,3 +35,12 @@ export function PageLink({ to, className, children }: { to: string; className?: 
     </a>
   );
 }
+
+/** The link at the top of a page to the page above it. */
+export function BackLink({ to, children }: { to: string; children: ReactNode }) {
+  return (
+    <PageLink to={to} className="text-sm text-soft underline">
+      ← {children}
+    </PageLink>
+  );
+}

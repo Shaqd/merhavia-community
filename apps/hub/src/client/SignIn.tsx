@@ -1,4 +1,4 @@
-import { CARD, ErrorText, INPUT, LINK, PRIMARY } from '@merhavia/ui';
+import { CARD, ErrorText, Field, INPUT, LINK, PRIMARY, SuccessText, TITLE } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
 import { api, type User } from './api';
 import { CodeField, errorMessage } from './ui';
@@ -42,13 +42,12 @@ export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) =>
 
   return (
     <section className={CARD}>
-      <h2 className="text-xl font-semibold">Sign in</h2>
-      {continueTo && <p className="mt-1 text-sm text-stone-600">to continue to {continueTo}</p>}
+      <h2 className={TITLE}>Sign in</h2>
+      {continueTo && <p className="mt-1 text-sm text-soft">to continue to {continueTo}</p>}
 
       {step.kind === 'phone' ? (
         <form onSubmit={sendCode} className="mt-4 flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Phone number
+          <Field label="Phone number">
             <input
               type="tel"
               inputMode="tel"
@@ -60,7 +59,7 @@ export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) =>
               onChange={(e) => setPhone(e.target.value)}
               className={INPUT}
             />
-          </label>
+          </Field>
           <ErrorText text={error} />
           <button type="submit" disabled={busy} className={PRIMARY}>
             {busy ? 'Sending…' : 'Send code'}
@@ -68,13 +67,13 @@ export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) =>
         </form>
       ) : (
         <form onSubmit={verify} className="mt-4 flex flex-col gap-3">
-          <p className="text-sm text-stone-700">
+          <p className="text-sm">
             We sent a 6-digit code to <bdi className="font-medium">{step.maskedEmail}</bdi>. If you don't see it,
             check your spam folder.
           </p>
           <CodeField value={code} onChange={setCode} />
           <ErrorText text={error} />
-          {notice && <p className="text-sm text-green-700">{notice}</p>}
+          <SuccessText text={notice} />
           <button type="submit" disabled={busy} className={PRIMARY}>
             {busy ? 'Checking…' : 'Sign in'}
           </button>
