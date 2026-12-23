@@ -168,6 +168,18 @@ app access. Without `--remote`, it writes to the local database instead.
 After that, **Manage people** in the hub adds everyone else and makes their invite links. Accepting
 an invite needs email: the person confirms their address with a code.
 
+## The Events app admin
+
+The app admin edits the common event templates, and can do everything a community admin can. The hub can't
+give this role; a script does, for someone who is already in the community:
+
+```bash
+npm run app-admin:add -- --remote --phone 050-123-4567
+```
+
+They also need access to Events, from **Manage people** in the hub. The script says so if it is missing.
+Taking that access away, or disabling them, stops them being an app admin too.
+
 ## Backups
 
 Every night at 01:30 UTC the hub Worker backs up the whole database into the Workers KV namespace

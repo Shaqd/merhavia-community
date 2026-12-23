@@ -2,8 +2,10 @@ import { APPS } from '@merhavia/auth';
 import { AppHeader, CARD, ErrorText, PageLink, PRIMARY, usePath } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 import { api, errorMessage, type Me } from './api';
+import { HOME } from './paths';
 import { SpacePage } from './SpacePage';
 import { Spaces } from './Spaces';
+import { CommonTemplates, SpaceTemplates } from './Templates';
 
 // Everyone signs in on the hub, whose cookie this app sees too (docs/DESIGN.md §5). This
 // page asks the Worker who is signed in, and sends people without a session to the hub's sign-in,
@@ -69,18 +71,21 @@ export function App() {
   );
 }
 
-// Pages: /events (the spaces) and /events/spaces/<id>.
+// Pages: /events (the spaces), /events/spaces/<id>, /events/spaces/<id>/templates and
+// /events/templates (the common ones).
 function Page({ me }: { me: Me }) {
-  const path = usePath().slice(APPS.events.path.length).replace(/\/$/, '');
-  const spaceId = /^\/spaces\/(\d+)$/.exec(path)?.[1];
+  const path = usePath().slice(HOME.length).replace(/\/$/, '');
+  const [, spaceId, spaceTemplates] = /^\/spaces\/(\d+)(\/templates)?$/.exec(path) ?? [];
 
   if (path === '') return <Spaces me={me} />;
+  if (path === '/templates') return <CommonTemplates />;
+  if (spaceId && spaceTemplates) return <SpaceTemplates key={spaceId} spaceId={Number(spaceId)} />;
   // Keyed by the id, so going from one space to another starts afresh.
   if (spaceId) return <SpacePage key={spaceId} id={Number(spaceId)} me={me} />;
   return (
     <section className={CARD}>
       <p className="text-sm text-stone-700">There's no page here.</p>
-      <PageLink to={APPS.events.path} className="mt-3 inline-block text-sm underline">
+      <PageLink to={HOME} className="mt-3 inline-block text-sm underline">
         Go to Events
       </PageLink>
     </section>

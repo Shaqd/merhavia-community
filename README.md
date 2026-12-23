@@ -11,8 +11,8 @@ Small web apps for the Merhavia community, on one address (`merhavia.tomoni.co.i
 Mobile-first for participants. The UI is in English while it is built and tested, and in Hebrew,
 right-to-left, before launch. Hosted on Cloudflare's free plan.
 
-Status: sign-in, people and backups are done (M1). The event features are being built (M2), starting with
-event spaces and their guest lists. See [docs/DESIGN.md](docs/DESIGN.md) for the design and
+Status: sign-in, people and backups are done (M1). The event features are being built (M2): event spaces with
+their guest lists, and event templates, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design and
 [docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
 
 This is a personal project. It uses no company accounts, keys or cloud projects.
@@ -42,7 +42,9 @@ open their invite link to try an invite; its confirmation code goes to the same 
 
 The Events app uses the hub's sign-in: its **Sign in** button goes to the hub and back.
 `050-000-0001` is a community admin there: create an event space at `/events` and add people to its guest
-list. `050-000-0002` is an Events member, who sees a space once they are on its guest list. Take away
+list. To edit the common templates as well, make them the app admin:
+`npm run app-admin:add -- --phone 050-000-0001`.
+`050-000-0002` is an Events member, who sees a space once they are on its guest list. Take away
 someone's Events access on the People page to see the app turn them away. `/events/dev/paybox` opens a
 Paybox export in the browser, in development only.
 
@@ -62,9 +64,10 @@ npm run typecheck && npm run lint && npm run check:table-writes && npm test && n
 apps/hub/        sign-in and people: Worker (Hono) + React, migrations/ for hub_* tables
 apps/events/     the Events app: Worker (Hono) + React, migrations/ for events_* tables
 apps/landing/    the page at tomoni.co.il: one static HTML file in Hebrew
-packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rule for names
+packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rules for
+                 names and phone numbers
 packages/ui/     what every app's pages share: header, links, styles, calls to the app's API
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
-scripts/         repo checks, e.g. that each app writes only its own tables
+scripts/         repo checks, e.g. that each app writes only its own tables, and what the apps' scripts share
 docs/            design and deploy notes
 ```

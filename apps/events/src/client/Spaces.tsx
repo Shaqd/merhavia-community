@@ -1,9 +1,8 @@
 import { APPS, MAX_NAME_LENGTH } from '@merhavia/auth';
-import { byHebrewName, ErrorText, INPUT, navigate, PageLink, PANEL, PRIMARY } from '@merhavia/ui';
+import { byHebrewName, ErrorText, Field, INPUT, navigate, PageLink, PANEL, PRIMARY } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me, type Space } from './api';
-
-const spacePath = (id: number) => `${APPS.events.path}/spaces/${id}`;
+import { COMMON_TEMPLATES, spacePath } from './paths';
 
 /** The app's main page: the spaces this person can see. Community admins see all of them. */
 export function Spaces({ me }: { me: Me }) {
@@ -51,9 +50,16 @@ export function Spaces({ me }: { me: Me }) {
         </ul>
       )}
       {me.isCommunityAdmin && spaces !== null && <NewSpace />}
-      <a href={APPS.hub.path} className="mt-6 inline-block text-sm underline">
-        Community hub
-      </a>
+      <p className="mt-6 flex gap-4 text-sm">
+        {me.isAppAdmin && (
+          <PageLink to={COMMON_TEMPLATES} className="underline">
+            Common templates
+          </PageLink>
+        )}
+        <a href={APPS.hub.path} className="underline">
+          Community hub
+        </a>
+      </p>
     </section>
   );
 }
@@ -75,8 +81,7 @@ function NewSpace() {
 
   return (
     <form onSubmit={create} className={`${PANEL} mt-6 flex flex-col gap-2 p-4`}>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        New event space
+      <Field label="New event space">
         <input
           required
           dir="auto"
@@ -86,7 +91,7 @@ function NewSpace() {
           onChange={(e) => setName(e.target.value)}
           className={INPUT}
         />
-      </label>
+      </Field>
       <p className="text-xs text-stone-500">One group's events, with its own guest list, admins and history.</p>
       <ErrorText text={error} />
       <button type="submit" disabled={busy} className={`${PRIMARY} self-start`}>

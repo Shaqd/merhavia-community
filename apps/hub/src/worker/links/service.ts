@@ -1,5 +1,5 @@
 import { hashToken, isoSeconds, isSessionToken, newSessionToken } from '@merhavia/auth';
-import { normalizeEmail } from '../fields';
+import { normalizeEmail } from '../email-address';
 import { checkCode, cleanCode, openSession, sendCode, type CheckCodeResult, type SendCodeError, type SignInContext } from '../sign-in/service';
 import * as repo from './repository';
 import type { LinkPurpose } from './repository';

@@ -1,8 +1,9 @@
-import { APPS, MAX_NAME_LENGTH } from '@merhavia/auth';
+import { MAX_NAME_LENGTH } from '@merhavia/auth';
 import { ErrorText, INPUT, PageLink, PRIMARY, SECONDARY } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me, type Space } from './api';
 import { GuestList } from './GuestList';
+import { HOME, spaceTemplatesPath } from './paths';
 
 export function SpacePage({ id, me }: { id: number; me: Me }) {
   const [space, setSpace] = useState<Space | null>(null);
@@ -18,7 +19,7 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
 
   return (
     <section className="mx-auto mt-6 max-w-4xl">
-      <PageLink to={APPS.events.path} className="text-sm text-stone-600 underline">
+      <PageLink to={HOME} className="text-sm text-stone-600 underline">
         ← All spaces
       </PageLink>
       {space === null ? (
@@ -46,6 +47,11 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
             </div>
           )}
           <p className="mt-2 text-sm text-stone-600">No events yet.</p>
+          {space.canManage && (
+            <PageLink to={spaceTemplatesPath(space.id)} className="mt-2 inline-block text-sm underline">
+              Templates
+            </PageLink>
+          )}
           {space.canManage && <GuestList spaceId={space.id} isCommunityAdmin={me.isCommunityAdmin} />}
         </>
       )}

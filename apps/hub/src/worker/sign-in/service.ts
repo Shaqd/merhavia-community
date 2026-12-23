@@ -1,5 +1,5 @@
-import { hashToken, isoSeconds, newSessionToken, SESSION_MAX_AGE_SECONDS } from '@merhavia/auth';
-import { maskEmail, normalizePhone } from '../fields';
+import { hashToken, isoSeconds, newSessionToken, normalizePhone, SESSION_MAX_AGE_SECONDS } from '@merhavia/auth';
+import { maskEmail } from '../email-address';
 import type { Mailer } from '../mail';
 import { codeHash, randomCode, sameHash } from './codes';
 import * as repo from './repository';

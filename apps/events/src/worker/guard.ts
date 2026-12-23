@@ -3,10 +3,11 @@ import { createMiddleware } from 'hono/factory';
 import { fail } from './http';
 
 /**
- * Who is asking. A community admin has the role 'admin' in the Events app, given on the hub. What
- * people may do in one space is in that space's own guest list (spaces/service.ts).
+ * Who is asking. A community admin has the role 'admin' in the Events app, given on the hub. An app
+ * admin is in events_app_admins, and can do everything a community admin can. What people may do in one
+ * space is in that space's own guest list (spaces/service.ts).
  */
-export type Viewer = { id: number; displayName: string; isCommunityAdmin: boolean };
+export type Viewer = { id: number; displayName: string; isAppAdmin: boolean; isCommunityAdmin: boolean };
 
 export type EventsEnv = { Bindings: Env; Variables: { viewer: Viewer } };
 
@@ -21,13 +22,23 @@ export type EventsEnv = { Bindings: Env; Variables: { viewer: Viewer } };
  */
 export function requireEventsAccess(now: () => Date = () => new Date()) {
   return createMiddleware<EventsEnv>(async (c, next) => {
-    const user = await getSignedInUser(c.env.DB, c.req.header('cookie'), now());
+    // Together, not one after the other: this runs on every request, and there are only a few app admins.
+    const [user, appAdmins] = await Promise.all([
+      getSignedInUser(c.env.DB, c.req.header('cookie'), now()),
+      c.env.DB.prepare('SELECT user_id AS id FROM events_app_admins').all<{ id: number }>(),
+    ]);
     if (user === null) return c.json({ error: 'signed-out' }, 401);
     const role = roleIn(user, 'events');
     if (role === null) return c.json({ error: 'no-access', displayName: user.displayName }, 403);
     const isRead = c.req.method === 'GET' || c.req.method === 'HEAD';
     if (!isRead && !isJsonRequest(c.req.raw)) return fail(c, 'invalid-request');
-    c.set('viewer', { id: user.id, displayName: user.displayName, isCommunityAdmin: role === 'admin' });
+    const isAppAdmin = appAdmins.results.some(({ id }) => id === user.id);
+    c.set('viewer', {
+      id: user.id,
+      displayName: user.displayName,
+      isAppAdmin,
+      isCommunityAdmin: isAppAdmin || role === 'admin',
+    });
     await next();
   });
 }

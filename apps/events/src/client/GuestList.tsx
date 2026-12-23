@@ -2,6 +2,7 @@ import type { Role } from '@merhavia/auth';
 import { byHebrewName, ErrorText, INPUT, PANEL } from '@merhavia/ui';
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, errorMessage, type SpacePerson } from './api';
+import { Badge } from './Badge';
 
 /**
  * A space's guest list, and the rest of the community to add from: whoever has access to the Events app.
@@ -127,7 +128,3 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
 }
 
 const LIST = `${PANEL} mt-3`;
-
-function Badge({ style, children }: { style: string; children: ReactNode }) {
-  return <span className={`ms-2 rounded px-2 py-0.5 text-xs font-medium whitespace-nowrap ${style}`}>{children}</span>;
-}

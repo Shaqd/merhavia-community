@@ -14,6 +14,8 @@ export async function resetDatabase(): Promise<void> {
   // Children before parents, so foreign keys never block a delete.
   await env.DB.batch(
     [
+      'events_templates',
+      'events_app_admins',
       'events_space_members',
       'events_spaces',
       'hub_one_time_links',
@@ -42,6 +44,25 @@ export async function resetDatabase(): Promise<void> {
   ]);
 }
 
+export const ADULTS = 1;
+export const FAMILIES = 2;
+
+/**
+ * Two spaces. Noa is the admin of the adults', where Yossi is a member; Yossi is the admin of the
+ * families', where Noa isn't on the guest list. Dana is a community admin and in neither.
+ */
+export async function addSpaces(): Promise<void> {
+  const space = env.DB.prepare('INSERT INTO events_spaces (id, name) VALUES (?, ?)');
+  const member = env.DB.prepare('INSERT INTO events_space_members (space_id, user_id, role) VALUES (?, ?, ?)');
+  await env.DB.batch([
+    space.bind(ADULTS, 'על האש מבוגרים'),
+    space.bind(FAMILIES, 'יום העצמאות'),
+    member.bind(ADULTS, NOA, 'admin'),
+    member.bind(ADULTS, YOSSI, 'member'),
+    member.bind(FAMILIES, YOSSI, 'admin'),
+  ]);
+}
+
 /** A Cookie header for a new session of this person, ending at `expiresAt`. */
 export async function cookieFor(userId: number, expiresAt = '2099-01-01T00:00:00Z'): Promise<string> {
   const token = newSessionToken();
@@ -50,6 +71,15 @@ export async function cookieFor(userId: number, expiresAt = '2099-01-01T00:00:00
     .run();
   return `${SESSION_COOKIE}=${token}`;
 }
+
+/** Sends a request as this person and returns the status and the JSON answer. */
+export async function send(method: string, path: string, cookie: string, body?: unknown): Promise<[number, unknown]> {
+  const res = await call(method, path, { cookie, body });
+  return [res.status, await res.json()];
+}
+
+export const NOT_FOUND = [404, { error: 'not-found' }];
+export const FORBIDDEN = [403, { error: 'forbidden' }];
 
 /** Sends a request to the Events API; a body goes as JSON. */
 export function call(method: string, path: string, options: { cookie?: string; body?: unknown } = {}): Promise<Response> {

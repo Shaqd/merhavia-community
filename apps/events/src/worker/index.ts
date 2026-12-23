@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { requireEventsAccess, type EventsEnv } from './guard';
 import { health } from './health';
 import { spaceRoutes } from './spaces/routes';
+import { templateRoutes } from './templates/routes';
 
 // Only /events/api/* reaches the Worker; every other path under /events serves the React app (see
 // wrangler.jsonc).
@@ -17,5 +18,6 @@ app.use('*', requireEventsAccess());
 
 app.get('/me', (c) => c.json(c.var.viewer));
 app.route('/spaces', spaceRoutes);
+app.route('/', templateRoutes);
 
 export default app;
