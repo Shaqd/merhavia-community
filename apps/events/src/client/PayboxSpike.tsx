@@ -1,5 +1,5 @@
 import { openSpreadsheet, PayboxFileError, type PayboxFileErrorCode, type Spreadsheet } from '@merhavia/paybox';
-import { AppHeader } from '@merhavia/ui';
+import { AppHeader, ErrorText, INPUT, PRIMARY } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
 
 // Dev-only page for the M0 spike: open a Paybox export in the browser and show what it holds.
@@ -47,7 +47,7 @@ export function PayboxSpike() {
     <>
       <AppHeader title="Test: open a Paybox export" />
       <main className="mx-auto max-w-5xl space-y-4 p-4">
-        <p className="text-sm text-stone-600">The file and its password stay in this browser. Nothing is sent to the server.</p>
+        <p className="text-sm text-soft">The file and its password stay in this browser. Nothing is sent to the server.</p>
         <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm">
             Export file
@@ -55,13 +55,13 @@ export function PayboxSpike() {
           </label>
           <label className="flex flex-col gap-1 text-sm">
             Password
-            <input name="password" type="password" autoComplete="off" className="rounded border border-stone-300 px-2 py-1" />
+            <input name="password" type="password" autoComplete="off" className={INPUT} />
           </label>
-          <button type="submit" disabled={busy} className="rounded bg-stone-800 px-4 py-1.5 text-white disabled:opacity-50">
+          <button type="submit" disabled={busy} className={PRIMARY}>
             {busy ? 'Opening…' : 'Open'}
           </button>
         </form>
-        {result && ('error' in result ? <p className="text-red-700">{result.error}</p> : <Sheet {...result} />)}
+        {result && ('error' in result ? <ErrorText text={result.error} /> : <Sheet {...result} />)}
       </main>
     </>
   );
@@ -89,7 +89,7 @@ function Sheet({ sheet, ms }: { sheet: Spreadsheet; ms: number }) {
           <thead>
             <tr>
               {header.map((cell, i) => (
-                <th key={i} dir="auto" className="border border-stone-300 bg-stone-100 px-2 py-1 text-start">
+                <th key={i} dir="auto" className="border border-line bg-faint px-2 py-1 text-start">
                   {cell}
                 </th>
               ))}
@@ -99,7 +99,7 @@ function Sheet({ sheet, ms }: { sheet: Spreadsheet; ms: number }) {
             {rows.map((row, r) => (
               <tr key={r}>
                 {header.map((_, c) => (
-                  <td key={c} dir="auto" className="border border-stone-300 px-2 py-1 whitespace-nowrap">
+                  <td key={c} dir="auto" className="border border-line px-2 py-1 whitespace-nowrap">
                     {row[c]}
                   </td>
                 ))}

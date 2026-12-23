@@ -1,0 +1,30 @@
+/* The colours every app shares (docs/DESIGN.md §4). Change them here and every page follows. They are the
+   landing page's (apps/landing/public/index.html), which keeps its own copy as it is plain HTML.
+
+   Pages use these names, e.g. bg-panel or text-soft, never a colour of their own: lint checks. Red, amber
+   and green are only in the shared pieces that mean an error, something waiting, or success. */
+@theme {
+  --color-ground: #e6eee4; /* behind everything */
+  --color-panel: #fffdf6; /* boxes, lists and fields on the ground */
+  --color-faint: #dfe7dc; /* lines inside a panel, and quiet badges */
+  --color-line: #b9c9ba; /* borders */
+  --color-ink: #14302a; /* text, and the header */
+  --color-soft: #47605a; /* less important text */
+  --color-ember: #b83a15; /* the main button of a form or page */
+}
+
+/* Tailwind has to scan these components too, as they live outside the apps. */
+@source '.';
+
+/* Checkboxes and the like, which are blue by default. */
+:root {
+  accent-color: var(--color-ember);
+}
+
+/* The hand pointer on whatever can be clicked, as on links. Tailwind leaves it off buttons. */
+@layer base {
+  :is(button, select, [type='checkbox']):not(:disabled),
+  label:has([type='checkbox']:not(:disabled)) {
+    cursor: pointer;
+  }
+}

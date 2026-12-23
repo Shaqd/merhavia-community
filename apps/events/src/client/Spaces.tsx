@@ -1,5 +1,17 @@
 import { APPS, MAX_NAME_LENGTH } from '@merhavia/auth';
-import { byHebrewName, ErrorText, Field, INPUT, navigate, PageLink, PANEL, PRIMARY } from '@merhavia/ui';
+import {
+  byHebrewName,
+  ErrorText,
+  Field,
+  INPUT,
+  LINK,
+  Loading,
+  navigate,
+  PageLink,
+  PANEL,
+  PRIMARY,
+  TITLE,
+} from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me, type Space } from './api';
 import { COMMON_TEMPLATES, spacePath } from './paths';
@@ -18,13 +30,13 @@ export function Spaces({ me }: { me: Me }) {
 
   return (
     <section className="mx-auto mt-6 max-w-2xl">
-      <h2 className="text-xl font-semibold">
+      <h2 className={TITLE}>
         Hi, <bdi>{me.displayName}</bdi>
       </h2>
       <ErrorText text={error} />
-      {spaces === null && !error && <p className="mt-4 text-sm text-stone-500">Loading…</p>}
+      {spaces === null && !error && <Loading className="mt-4" />}
       {spaces?.length === 0 && (
-        <p className="mt-4 text-sm text-stone-600">
+        <p className="mt-4 text-sm text-soft">
           {me.isCommunityAdmin
             ? 'No event spaces yet. Create the first one below, e.g. "Adults BBQ".'
             : "You're not in any event space yet. An admin can add you."}
@@ -40,7 +52,7 @@ export function Spaces({ me }: { me: Me }) {
               >
                 <bdi className="font-medium">{space.name}</bdi>
                 {space.guests !== undefined && (
-                  <span className="text-sm whitespace-nowrap text-stone-500">
+                  <span className="text-sm whitespace-nowrap text-soft">
                     {space.guests} {space.guests === 1 ? 'person' : 'people'}
                   </span>
                 )}
@@ -52,11 +64,11 @@ export function Spaces({ me }: { me: Me }) {
       {me.isCommunityAdmin && spaces !== null && <NewSpace />}
       <p className="mt-6 flex gap-4 text-sm">
         {me.isAppAdmin && (
-          <PageLink to={COMMON_TEMPLATES} className="underline">
+          <PageLink to={COMMON_TEMPLATES} className={LINK}>
             Common templates
           </PageLink>
         )}
-        <a href={APPS.hub.path} className="underline">
+        <a href={APPS.hub.path} className={LINK}>
           Community hub
         </a>
       </p>
@@ -92,7 +104,7 @@ function NewSpace() {
           className={INPUT}
         />
       </Field>
-      <p className="text-xs text-stone-500">One group's events, with its own guest list, admins and history.</p>
+      <p className="text-xs text-soft">One group's events, with its own guest list, admins and history.</p>
       <ErrorText text={error} />
       <button type="submit" disabled={busy} className={`${PRIMARY} self-start`}>
         {busy ? 'Creating…' : 'Create'}

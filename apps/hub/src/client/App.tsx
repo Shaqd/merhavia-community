@@ -1,5 +1,5 @@
 import { roleIn } from '@merhavia/auth';
-import { AppHeader, CARD, navigate, PageLink, usePath } from '@merhavia/ui';
+import { AppHeader, CARD, ErrorText, LINK, Loading, navigate, PageLink, usePath } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 import { api, type User } from './api';
 import { Home } from './Home';
@@ -51,14 +51,10 @@ export function App() {
           />
         ) : (
           <>
-            {state.kind === 'loading' && <p className="text-sm text-stone-500">Loading…</p>}
-            {state.kind === 'error' && (
-              <p role="alert" className="text-sm text-red-700">
-                Can't reach the server. Reload the page to try again.
-              </p>
-            )}
+            {state.kind === 'loading' && <Loading />}
+            {state.kind === 'error' && <ErrorText text="Can't reach the server. Reload the page to try again." />}
             {state.kind === 'signed-out' && <SignIn onSignedIn={signedIn} continueTo={next?.appName} />}
-            {leaving && <p className="text-sm text-stone-500">Taking you to {next.appName}…</p>}
+            {leaving && <Loading text={`Taking you to ${next.appName}…`} />}
             {state.kind === 'signed-in' && !leaving && (
               <SignedInPage path={path} user={state.user} onSignedOut={() => setState({ kind: 'signed-out' })} />
             )}
@@ -74,10 +70,10 @@ function SignedInPage({ path, user, onSignedOut }: { path: string; user: User; o
   if (path === '/admin' && roleIn(user, 'hub') === 'admin') return <People me={user} />;
   return (
     <section className={CARD}>
-      <p className="text-sm text-stone-700">
+      <p className="text-sm">
         {path === '/admin' ? 'Only hub admins can manage people.' : "There's no page here."}
       </p>
-      <PageLink to="/" className="mt-3 inline-block text-sm underline">
+      <PageLink to="/" className={`${LINK} mt-3 inline-block text-sm`}>
         Go to the home page
       </PageLink>
     </section>

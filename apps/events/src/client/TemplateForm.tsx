@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH } from '@merhavia/auth';
-import { ErrorText, Field, INPUT, PANEL, PRIMARY, SECONDARY, type Result } from '@merhavia/ui';
+import { ErrorText, Field, HEADING, INPUT, PANEL, PRIMARY, SECONDARY, type Result } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
 import { EVENT_TYPES, type EventType, type Settings } from '../shared/settings';
 import { api, errorMessage, type Template } from './api';
@@ -40,8 +40,8 @@ export function TemplateForm({ template, type, onSaved, onClose }: Props) {
   return (
     <form onSubmit={save} className={`${PANEL} mt-4 flex flex-col gap-4 p-4`}>
       <div>
-        <h3 className="font-semibold">{template ? <bdi>{template.name}</bdi> : 'New template'}</h3>
-        <p className="mt-0.5 text-sm text-stone-600">
+        <h3 className={HEADING}>{template ? <bdi>{template.name}</bdi> : 'New template'}</h3>
+        <p className="mt-0.5 text-sm text-soft">
           {EVENT_TYPES[type].name}. {EVENT_TYPES[type].about}
         </p>
       </div>
@@ -75,7 +75,7 @@ export function TemplateForm({ template, type, onSaved, onClose }: Props) {
         </button>
       </div>
       {defaults && (
-        <p className="text-xs text-stone-500">The defaults are the settings this template had when it was copied.</p>
+        <p className="text-xs text-soft">The defaults are the settings this template had when it was copied.</p>
       )}
     </form>
   );

@@ -1,5 +1,5 @@
 import { APPS } from '@merhavia/auth';
-import { AppHeader, CARD, ErrorText, PageLink, PRIMARY, usePath } from '@merhavia/ui';
+import { AppHeader, CARD, ErrorText, LINK, Loading, PageLink, PRIMARY, TITLE, usePath } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 import { api, errorMessage, type Me } from './api';
 import { HOME } from './paths';
@@ -36,12 +36,12 @@ export function App() {
     <>
       <AppHeader title="Events" />
       <main className="p-4">
-        {state.kind === 'loading' && <p className="text-sm text-stone-500">Loading…</p>}
+        {state.kind === 'loading' && <Loading />}
         {state.kind === 'error' && <ErrorText text={state.text} />}
         {state.kind === 'signed-out' && (
           <section className={`${CARD} flex flex-col gap-3`}>
-            <h2 className="text-xl font-semibold">Sign in</h2>
-            <p className="text-sm text-stone-700">
+            <h2 className={TITLE}>Sign in</h2>
+            <p className="text-sm">
               You sign in once on the community hub, with your phone number, and it brings you back here.
             </p>
             {/* A button, not an automatic redirect: if the cookie ever failed to reach this app,
@@ -56,11 +56,11 @@ export function App() {
         )}
         {state.kind === 'no-access' && (
           <section className={`${CARD} flex flex-col gap-3`}>
-            <h2 className="text-xl font-semibold">
+            <h2 className={TITLE}>
               Hi, <bdi>{state.displayName}</bdi>
             </h2>
-            <p className="text-sm text-stone-700">You don't have access to Events yet. Ask an admin to add you.</p>
-            <a href={HUB} className="text-sm underline">
+            <p className="text-sm">You don't have access to Events yet. Ask an admin to add you.</p>
+            <a href={HUB} className={`${LINK} text-sm`}>
               Go to the community hub
             </a>
           </section>
@@ -84,8 +84,8 @@ function Page({ me }: { me: Me }) {
   if (spaceId) return <SpacePage key={spaceId} id={Number(spaceId)} me={me} />;
   return (
     <section className={CARD}>
-      <p className="text-sm text-stone-700">There's no page here.</p>
-      <PageLink to={HOME} className="mt-3 inline-block text-sm underline">
+      <p className="text-sm">There's no page here.</p>
+      <PageLink to={HOME} className={`${LINK} mt-3 inline-block text-sm`}>
         Go to Events
       </PageLink>
     </section>

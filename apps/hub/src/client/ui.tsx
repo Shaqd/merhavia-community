@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH } from '@merhavia/auth';
-import { failureText, INPUT, type Failure } from '@merhavia/ui';
+import { failureText, Field, INPUT, type Failure } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 
 // Small pieces shared by the hub's pages. What every app shares is in packages/ui.
@@ -37,8 +37,7 @@ export function errorMessage(failure: Failure): string {
 /** The 6-digit code from an email. Phones offer to fill it in from the message. */
 export function CodeField({ value, onChange }: { value: string; onChange: (code: string) => void }) {
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      Code
+    <Field label="Code">
       <input
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -50,7 +49,7 @@ export function CodeField({ value, onChange }: { value: string; onChange: (code:
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         className={`${INPUT} tracking-widest`}
       />
-    </label>
+    </Field>
   );
 }
 
