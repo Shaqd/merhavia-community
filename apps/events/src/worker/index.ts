@@ -2,6 +2,7 @@ import { APPS } from '@merhavia/auth';
 import { Hono } from 'hono';
 import { requireEventsAccess, type EventsEnv } from './guard';
 import { health } from './health';
+import { spaceRoutes } from './spaces/routes';
 
 // Only /events/api/* reaches the Worker; every other path under /events serves the React app (see
 // wrangler.jsonc).
@@ -14,10 +15,7 @@ app.route('/health', health);
 // the order they were added, so /health above answers before this guard is reached.
 app.use('*', requireEventsAccess());
 
-// Who is signed in, and their role here.
-app.get('/me', (c) => {
-  const { id, displayName } = c.var.user;
-  return c.json({ user: { id, displayName }, role: c.var.role });
-});
+app.get('/me', (c) => c.json(c.var.viewer));
+app.route('/spaces', spaceRoutes);
 
 export default app;

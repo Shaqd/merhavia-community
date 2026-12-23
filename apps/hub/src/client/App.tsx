@@ -1,5 +1,5 @@
 import { roleIn } from '@merhavia/auth';
-import { AppHeader } from '@merhavia/ui';
+import { AppHeader, CARD, navigate, PageLink, usePath } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 import { api, type User } from './api';
 import { Home } from './Home';
@@ -7,7 +7,7 @@ import { LinkPage } from './LinkPage';
 import { nextPage } from './next';
 import { People } from './People';
 import { SignIn } from './SignIn';
-import { CARD, navigate, PageLink, useHash, usePath } from './ui';
+import { useHash } from './ui';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'signed-out' } | { kind: 'signed-in'; user: User };
 

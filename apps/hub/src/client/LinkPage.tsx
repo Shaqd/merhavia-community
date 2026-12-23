@@ -1,6 +1,7 @@
+import { CARD, ErrorText, INPUT, LINK, PRIMARY, type Result } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, type Result, type User } from './api';
-import { CARD, CodeField, ErrorText, errorMessage, INPUT, LINK, PRIMARY } from './ui';
+import { api, type User } from './api';
+import { CodeField, errorMessage } from './ui';
 
 // The page a one-time link opens: /link#<token>. The token sits in the URL fragment, which browsers
 // never send to the server, so it stays out of logs; this page posts it to the API instead.
@@ -74,7 +75,7 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
       {step.kind === 'invalid' && (
         <>
           <h2 className="text-xl font-semibold">This link doesn't work</h2>
-          <p className="mt-2 text-sm text-stone-700">{errorMessage({ ok: false, error: 'link-invalid' })}</p>
+          <p className="mt-2 text-sm text-stone-700">{errorMessage({ ok: false, error: 'link-invalid', details: {} })}</p>
         </>
       )}
 

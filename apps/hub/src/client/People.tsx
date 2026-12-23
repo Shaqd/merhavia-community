@@ -1,7 +1,8 @@
-import { APPS, isAppId } from '@merhavia/auth';
+import { APPS, isAppId, type Role } from '@merhavia/auth';
+import { byHebrewName, ErrorText, INPUT, PageLink, PANEL, PRIMARY, SECONDARY } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, type BackupInfo, type NewLink, type Person, type Role, type User } from './api';
-import { ErrorText, errorMessage, formatPhone, INPUT, PageLink, PRIMARY, SECONDARY } from './ui';
+import { api, type BackupInfo, type NewLink, type Person, type User } from './api';
+import { errorMessage, formatPhone } from './ui';
 
 // Hub admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
 // WhatsApp, edit their name, phone and app access, disable them, or make a one-time sign-in link.
@@ -9,8 +10,6 @@ import { ErrorText, errorMessage, formatPhone, INPUT, PageLink, PRIMARY, SECONDA
 
 type Panel = { kind: 'none' } | { kind: 'new' } | { kind: 'edit'; id: number };
 type ShownLink = { person: Person; link: NewLink };
-
-const byName = new Intl.Collator('he').compare;
 
 export function People({ me }: { me: User }) {
   const [people, setPeople] = useState<Person[] | null>(null);
@@ -72,7 +71,7 @@ export function People({ me }: { me: User }) {
       )}
       {people === null && !loadError && <p className="mt-4 text-sm text-stone-500">Loading…</p>}
       {people !== null && (
-        <div className="mt-4 overflow-x-auto rounded-lg border border-stone-200 bg-white">
+        <div className={`${PANEL} mt-4 overflow-x-auto`}>
           <table className="w-full text-start text-sm">
             <thead className="border-b border-stone-200 bg-stone-50 text-stone-600">
               <tr>
@@ -85,7 +84,7 @@ export function People({ me }: { me: User }) {
             </thead>
             <tbody>
               {[...people]
-                .sort((a, b) => byName(a.displayName, b.displayName))
+                .sort((a, b) => byHebrewName(a.displayName, b.displayName))
                 .map((person) => (
                   <tr key={person.id} className="border-b border-stone-100 last:border-0">
                     <td className="px-3 py-2 whitespace-nowrap">
@@ -172,7 +171,7 @@ function PersonForm({
   }
 
   return (
-    <form onSubmit={save} className="mt-4 flex flex-col gap-4 rounded-lg border border-stone-200 bg-white p-4">
+    <form onSubmit={save} className={`${PANEL} mt-4 flex flex-col gap-4 p-4`}>
       <div className="flex items-center justify-between">
         <h3 className="font-semibold">{person === null ? 'Add a person' : <bdi>{person.displayName}</bdi>}</h3>
         {person && <StatusBadge status={person.status} />}

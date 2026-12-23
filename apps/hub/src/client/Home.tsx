@@ -1,7 +1,8 @@
 import { APPS, isAppId, roleIn } from '@merhavia/auth';
+import { CARD, PageLink, PRIMARY, SECONDARY } from '@merhavia/ui';
 import { useState } from 'react';
 import { api, type User } from './api';
-import { CARD, formatPhone, PageLink, PRIMARY, SECONDARY } from './ui';
+import { formatPhone } from './ui';
 
 export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
   const [busy, setBusy] = useState(false);
