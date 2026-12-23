@@ -29,10 +29,10 @@ disagree. A new app needs a path in `packages/auth/src/apps.ts`; the test then s
 
 ## The domain and email
 
-Do steps 1 to 3 **before** merging the PR that moves the apps to `tomoni.co.il`. A deploy turns
-the workers.dev addresses off before it attaches the domain, so without an active domain no app
-has an address until the domain works and the deploy is re-run. Step 4 can come later: until then
-the deployed hub sends no codes, and one-time sign-in links still work.
+All of this was done by 2026-12-23. It is kept here in case the domain or the email is ever set
+up again. Do steps 1 to 3 before the deploy that attaches the domain: it turns the workers.dev
+addresses off first, so without an active domain no app has an address. Until step 4 is done, the
+deployed hub sends no codes, and one-time sign-in links still work.
 
 Use personal accounts and a personal email throughout, never an employer's.
 
@@ -41,8 +41,9 @@ Use personal accounts and a personal email throughout, never an employer's.
 
 2. **Add it to Cloudflare.** In the dashboard, open Domains → **Onboard a domain**, enter
    `tomoni.co.il` and pick the **Free** plan.
-   1. If Cloudflare imports DNS records, delete the A, AAAA and CNAME ones: they point at the
-      registrar's parking page.
+   1. Choose to enter the DNS records by hand, and add the `_dmarc` record from step 4: Cloudflare
+      needs at least one record. If it imports records instead, delete the A, AAAA and CNAME ones:
+      they point at the registrar's parking page.
    2. Copy the two nameservers Cloudflare gives you, and set them at the registrar in place of its
       own. If the registrar has DNSSEC on for the domain, turn it off first.
    3. Wait until Cloudflare shows the domain as **Active**. It can take up to a day.
@@ -52,10 +53,13 @@ Use personal accounts and a personal email throughout, never an employer's.
    signed in.
 
 4. **Set up Resend.**
-   1. Create an account at https://resend.com and add the domain `tomoni.co.il`, in the
-      Ireland region.
-   2. Choose **Sign in to Cloudflare** to add the SPF and DKIM records for you, or copy them into
-      Cloudflare's DNS page by hand. Wait until Resend shows the domain as **Verified**.
+   1. Create an account at https://resend.com and add the domain `tomoni.co.il`. Under **Advanced
+      options**, change the region to Ireland (it offered Tokyo) and leave tracking off. Leave
+      receiving off too.
+   2. Choose **Manual setup** and copy the three records into Cloudflare's DNS page, with the proxy
+      off (**DNS only**): a TXT for DKIM, and two CNAMEs, `rsend` and `send`, for SPF. **Auto
+      configure** does the same, but gives Resend permission to edit the DNS. Resend should show the
+      domain as **Verified** within minutes.
    3. In Cloudflare's DNS page, add a TXT record named `_dmarc` with the value
       `v=DMARC1; p=none;`, unless one is there already.
    4. Create an API key with **Sending access**, limited to `tomoni.co.il`, and save it as the hub's
@@ -69,23 +73,7 @@ Use personal accounts and a personal email throughout, never an employer's.
 6. **Sign in with a code**, once `AUTH_SECRET` and the first admin are set up (both below). Check
    that the email arrives and isn't in spam. In Gmail, **Show original** should say PASS for SPF,
    DKIM and DMARC. Once it does, change the `_dmarc` record to `v=DMARC1; p=quarantine;`, so mail
-   that only pretends to come from the domain goes to spam.
-
-7. **Remove what the BBQ app left behind.** It was renamed to Events, which is a new Worker with new
-   tables, so the old ones stay until someone deletes them. `bbq_events` was empty on 2026-12-22; check
-   that it still is before dropping it. Run the database commands in `apps/hub`:
-
-   ```bash
-   npx wrangler d1 execute merhavia-community --remote --command "SELECT COUNT(*) FROM bbq_events"
-   ```
-
-   ```bash
-   npx wrangler delete merhavia-bbq
-   ```
-
-   ```bash
-   npx wrangler d1 execute merhavia-community --remote --command "DROP TABLE bbq_events; DROP TABLE bbq_migrations"
-   ```
+   that only pretends to come from the domain goes to spam. Done on 2026-12-23: all three passed.
 
 ## One-time setup
 

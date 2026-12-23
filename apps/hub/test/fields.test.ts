@@ -19,12 +19,22 @@ describe('normalizePhone', () => {
     }
   });
 
-  it('keeps other countries as typed with their code', () => {
-    expect(normalizePhone('+44 20 7946 0958')).toBe('+442079460958');
-  });
-
-  it('rejects what is not a phone number', () => {
-    for (const typed of ['', 'abc', '501234567', '+0501234567', '05', '+97250123456789012']) {
+  it('rejects anything but 05X and exactly 7 more digits', () => {
+    for (const typed of [
+      '050-123-456', // a digit missing
+      '050-123-45678', // a digit too many
+      '+972 50 123 456',
+      '972-5012345678',
+      '03-123-4567', // a landline
+      '077-123-4567',
+      '+44 7911 123456', // another country
+      '+1 212 555 0100',
+      '501234567',
+      '+0501234567',
+      '05',
+      'abc',
+      '',
+    ]) {
       expect([typed, normalizePhone(typed)]).toEqual([typed, null]);
     }
   });
