@@ -100,6 +100,7 @@ describe('adding a person', () => {
       [{ ...good, displayName: 7 }, 400, 'invalid-name'],
       [{ displayName: good.displayName }, 400, 'invalid-phone'],
       [{ ...good, phone: '123' }, 400, 'invalid-phone'],
+      [{ ...good, phone: '050-123-456' }, 400, 'invalid-phone'],
       [{ ...good, roles: { football: 'member' } }, 400, 'invalid-role'],
       [{ ...good, roles: { hub: 'member' } }, 400, 'invalid-role'],
       [{ ...good, roles: { events: 'owner' } }, 400, 'invalid-role'],

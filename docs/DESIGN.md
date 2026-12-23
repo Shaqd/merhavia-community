@@ -120,7 +120,10 @@ tournaments) later.
 ## 5. Identity and sign-in (hub)
 
 - **People live in the hub.**
-  - `hub_users`: Hebrew display name, phone number (E.164, unique), email, status.
+  - `hub_users`: Hebrew display name, phone number (unique), email, status.
+  - Phone numbers are Israeli mobile numbers only: `05X` and exactly 7 more digits, stored as
+    `+9725XXXXXXXX`. A missing or extra digit is refused, since that person couldn't sign in and
+    their Paybox payments wouldn't match. So are landlines and foreign numbers.
   - `hub_app_memberships`: one row per app per person, with a role (`member` | `admin`). A person
     registers once, and admins grant access app by app.
 - **Sign-in is phone number → 6-digit code by email.**
@@ -558,19 +561,18 @@ Accounts the owner creates, all personal and never the employer's:
   independent tool (msoffcrypto-tool) with Paybox's settings, byte for byte, in Node and in the
   browser. A real export opened on the dev-only page `/events/dev/paybox` (README.md), and its HMAC
   checked out.
-- **Remaining:** one real email code, once the domain and Resend are set up (docs/DEPLOY.md).
+- **One real email code, done:** on 2026-12-23 a code sent through Resend arrived and signed the
+  first admin in on the deployed hub.
 
-**M1 progress (2026-12-21):** planned as five PRs. The code for all five is written; 4 also
-needs the domain and Resend set up (docs/DEPLOY.md).
+**M1, done on 2026-12-23,** in five PRs:
 1. **Sign-in, done:** phone number → code by email → a session cookie, sign-out, and
    `packages/auth`. Locally the code is printed in the terminal.
 2. **Invites and admin pages, done:** the People page (add, edit, disable, app access), invite
    links sent on WhatsApp, one-time sign-in links, and `npm run admin:create` for the first admin.
 3. **The Events app requires sign-in, done:** its API checks the session and Events access through
    `packages/auth`, and its page sends signed-out people to the hub and back.
-4. **Email and the domain:** codes go out through Resend, both apps move to `merhavia.tomoni.co.il`,
-   the BBQ app becomes the Events app, and `tomoni.co.il` gets its landing page. The first real code
-   that arrives finishes M0's last item too.
+4. **Email and the domain, done:** codes go out through Resend, both apps moved to
+   `merhavia.tomoni.co.il`, the BBQ app became the Events app, and `tomoni.co.il` has its landing page.
 5. **The nightly backup, done:** to Workers KV rather than R2 (no payment method needed), with the
    last backup's time on the People page (§11).
 

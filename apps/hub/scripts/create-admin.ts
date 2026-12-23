@@ -36,7 +36,7 @@ const email = normalizeEmail(values.email ?? '');
 if (displayName === null || phone === null || email === null) {
   console.error('Usage: npm run admin:create -- --name "Full name" --phone 050-123-4567 --email you@example.com [--remote]');
   if (values.name !== undefined && displayName === null) console.error('The name is empty or too long.');
-  if (values.phone !== undefined && phone === null) console.error("The phone number isn't valid.");
+  if (values.phone !== undefined && phone === null) console.error("The phone number isn't an Israeli mobile number: 05X and 7 more digits.");
   if (values.email !== undefined && email === null) console.error("The email address isn't valid.");
   process.exit(1);
 }

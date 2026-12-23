@@ -98,6 +98,7 @@ describe('requesting a code', () => {
       [{ phone: YOSSI }, 403, 'not-active'],
       [{ phone: RINA }, 403, 'not-active'],
       [{ phone: 'not a number' }, 400, 'invalid-phone'],
+      [{ phone: '050-111-111' }, 400, 'invalid-phone'],
       [{ phone: 501111111 }, 400, 'invalid-phone'],
     ];
     for (const [body, status, error] of cases) {

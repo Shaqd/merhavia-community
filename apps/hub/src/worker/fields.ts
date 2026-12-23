@@ -1,12 +1,13 @@
 // What people type about a person: their name, phone number and email address. No imports, so the
 // create-admin script (scripts/create-admin.ts) can run this file directly under Node.
 
-// Phone numbers are stored in E.164 (+972501234567). People type them in many shapes:
-// 050-123-4567, 0501234567, +972 50 123 4567, 00972501234567, and Paybox writes 972-501234567.
+// Phone numbers are Israeli mobile numbers only: 05X and exactly 7 more digits. They are stored in
+// E.164 (+972501234567). People type them in many shapes: 050-123-4567, 0501234567,
+// +972 50 123 4567, 00972501234567, and Paybox writes 972-501234567.
 
-const E164 = /^\+[1-9]\d{7,14}$/;
+const ISRAELI_MOBILE = /^\+9725\d{8}$/;
 
-/** The E.164 form of a typed phone number, or null if it isn't one. Local numbers are Israeli. */
+/** The E.164 form of a typed Israeli mobile number, or null if it isn't one. */
 export function normalizePhone(input: string): string | null {
   let s = input.trim().replace(/[\s\-().]/g, '');
   if (s.startsWith('00')) s = `+${s.slice(2)}`;
@@ -14,7 +15,7 @@ export function normalizePhone(input: string): string | null {
   else if (s.startsWith('972')) s = `+${s}`;
   // +972 followed by the local trunk 0, as in +972-050-1234567.
   if (s.startsWith('+9720')) s = `+972${s.slice(5)}`;
-  return E164.test(s) ? s : null;
+  return ISRAELI_MOBILE.test(s) ? s : null;
 }
 
 /** el•••@gmail.com: enough for a person to recognise their address, not enough to harvest it. */

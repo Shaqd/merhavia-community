@@ -11,7 +11,7 @@ export const CARD = 'mx-auto mt-6 max-w-sm rounded-lg border border-stone-200 bg
 
 // What to tell people for each error code the API answers with.
 const MESSAGES: Record<string, string> = {
-  'invalid-phone': "That doesn't look like a phone number.",
+  'invalid-phone': 'Enter an Israeli mobile number: 05X and 7 more digits, like 050-123-4567.',
   'unknown-phone': "This number isn't registered. Ask an admin to invite you.",
   'not-active': "This account isn't active. If you were invited, open your invite link.",
   'too-many-codes': 'Too many codes were sent to this number. Try again in an hour.',
@@ -69,7 +69,7 @@ export function CodeField({ value, onChange }: { value: string; onChange: (code:
   );
 }
 
-/** Shows Israeli numbers the way people write them (050-123-4567), and others as stored. */
+/** Shows a stored number (+972501234567) the way people write it: 050-123-4567. */
 export function formatPhone(e164: string): string {
   const local = /^\+972(\d{2})(\d{3})(\d{4})$/.exec(e164);
   return local ? `0${local[1]}-${local[2]}-${local[3]}` : e164;
