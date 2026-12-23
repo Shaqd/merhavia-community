@@ -1,7 +1,7 @@
-import { expiredSessionCookie, getSignedInUser, readCookie, SESSION_COOKIE } from '@merhavia/auth';
+import { expiredSessionCookie, getSignedInUser, readCookie, readJsonBody, SESSION_COOKIE } from '@merhavia/auth';
 import { Hono, type Context } from 'hono';
 import type { Deps } from '../app';
-import { fail, readJsonBody, signedIn, stringField } from '../http';
+import { fail, signedIn, stringField } from '../http';
 import { requestSignInCode, signOut, verifySignInCode, type SignInContext } from './service';
 
 export function signInRoutes(deps: Deps) {
@@ -16,7 +16,7 @@ export function signInRoutes(deps: Deps) {
     new Hono<{ Bindings: Env }>()
       // Step 1: phone number in, code sent to the person's email.
       .post('/sign-in/code', async (c) => {
-        const body = await readJsonBody(c);
+        const body = await readJsonBody(c.req.raw);
         const phone = body && stringField(body, 'phone');
         if (phone === null) return fail(c, { error: 'invalid-phone' });
         const result = await requestSignInCode(context(c), phone);
@@ -24,7 +24,7 @@ export function signInRoutes(deps: Deps) {
       })
       // Step 2: phone number and code in, session cookie out.
       .post('/sign-in/verify', async (c) => {
-        const body = await readJsonBody(c);
+        const body = await readJsonBody(c.req.raw);
         const phone = body && stringField(body, 'phone');
         const code = body && stringField(body, 'code');
         if (phone === null || code === null) return fail(c, { error: 'invalid-code' });

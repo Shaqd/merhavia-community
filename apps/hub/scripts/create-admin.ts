@@ -11,9 +11,10 @@
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
+import { normalizeName } from '../../../packages/auth/src/name.ts';
 import { isoSeconds } from '../../../packages/auth/src/time.ts';
 import { hashToken, newSessionToken } from '../../../packages/auth/src/tokens.ts';
-import { normalizeEmail, normalizeName, normalizePhone } from '../src/worker/fields.ts';
+import { normalizeEmail, normalizePhone } from '../src/worker/fields.ts';
 import { createAdminSql } from './create-admin-sql.ts';
 
 const DEPLOYED_HUB = 'https://merhavia.tomoni.co.il'; // as in wrangler.jsonc
@@ -30,7 +31,7 @@ const { values } = parseArgs({
   },
 });
 
-const displayName = normalizeName(values.name ?? '');
+const displayName = normalizeName(values.name);
 const phone = normalizePhone(values.phone ?? '');
 const email = normalizeEmail(values.email ?? '');
 if (displayName === null || phone === null || email === null) {

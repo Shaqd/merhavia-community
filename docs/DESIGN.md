@@ -232,6 +232,8 @@ price, location, guest list and items to bring, so each keeps its own.
 - **Everything about its events stays inside it:** the events, guest list, templates, Paybox group,
   inventory and history. Meat per person, leftovers, costs and the AI recommendations are taken only
   from its own events.
+- **Its address is `/events/spaces/3`.** The app's main page, `/events`, lists the spaces a person can
+  see. Only community admins create and rename spaces.
 - **Its page shows the upcoming events, and a Past section** with the previous ones, each with its
   summary. Its admins see all of them; a member sees the past ones they registered for.
 - **A space is not a type.** The type says how an event works; the space says whose event it is. Two
@@ -281,8 +283,13 @@ Everyone is a signed-in member of the community, and sees only the spaces they b
   set by a script, like the first hub admin.
 - **An event admin's access ends when the event is closed or cancelled.** They can't run the Paybox
   import, because the export covers the whole group's payments and not one event's.
-- **Space admins build the guest list from people already in the community.** Adding a new person to the
-  community stays with the hub's admins.
+- **Space admins build the guest list from people who already have access to the Events app.** Adding a
+  new person to the community, and giving them that access, stays with the hub's admins. The list shows
+  names only, plus the last 4 digits of the phone when two people share a name.
+- **Space admins can't change who the space's admins are,** themselves included. Only a community admin
+  appoints or removes them.
+- **Someone who loses access to the Events app stays on their guest lists,** marked as having no access, so
+  nothing has to be rebuilt if they get it back.
 - **The Worker checks the role on every request.** An event someone may not see answers as if it didn't
   exist.
 
@@ -473,8 +480,8 @@ Events:
 apps/hub/        Worker + React, migrations/ (hub_ tables)
 apps/events/     Worker + React, migrations/ (events_ tables)
 apps/landing/    the page at tomoni.co.il: static HTML, no code and no tables
-packages/auth/   session check + cookie helpers used by every app
-packages/ui/     shared components: header, app switcher, form controls
+packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rule for names
+packages/ui/     what every app's pages share: header, links, styles, calls to the app's API
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. the cross-app table-write check
 docs/            this file, DEPLOY.md
@@ -576,6 +583,19 @@ Accounts the owner creates, all personal and never the employer's:
 5. **The nightly backup, done:** to Workers KV rather than R2 (no payment method needed), with the
    last backup's time on the People page (§11).
 
+**M2, planned as six PRs (2026-12-23).** Each builds on the one before:
+1. **Event spaces, done:** creating and renaming spaces, their guest lists, and space admins.
+2. **Templates:** common ones and each space's copies, with prices and "Reset to defaults", and the app
+   admin, who edits the common ones.
+3. **Events:** created from a template, with or without a space (temporary spaces), then opened, closed or
+   cancelled. Event admins and the Past sections.
+4. **Registration:** a household's adults and children, and what it owes. What each event hides from
+   members.
+5. **Items and the bring list,** with self-assign.
+6. **The buy list and purchases.** Needs a decision on where receipt photos go (§14).
+
+A column or table arrives with the PR that first uses it, so §8 runs ahead of the database until then.
+
 ## 14. Open decisions
 
 - **AI review on PRs:** a Claude review step, a public repo with free tools, or none. Parked.
@@ -584,8 +604,8 @@ Accounts the owner creates, all personal and never the employer's:
   community gets its own copy of the Workers and the database, which needs no schema change. Event
   spaces make the first easier to add later: the Events app checks the space anyway, so mainly the
   spaces, people and roles would need a community.
-- **Where receipt photos go:** R2 needs a payment method on the Cloudflare account (found
-  2026-12-21, when backups went to KV instead).
+- **Where receipt photos go,** before M2's sixth PR: R2 needs a payment method on the Cloudflare account
+  (found 2026-12-21, when backups went to KV instead).
 - **Whether to backfill past events** from the Paybox history report.
 - **Cancellation rules** after paying (refunds through Paybox).
 - **Hebrew names** for the hub and the apps.

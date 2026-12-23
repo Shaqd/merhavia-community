@@ -1,6 +1,7 @@
+import { CARD, ErrorText, INPUT, LINK, PRIMARY } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
 import { api, type User } from './api';
-import { CARD, CodeField, ErrorText, errorMessage, INPUT, LINK, PRIMARY } from './ui';
+import { CodeField, errorMessage } from './ui';
 
 // Sign-in in two steps: phone number, then the 6-digit code sent by email (docs/DESIGN.md §5).
 

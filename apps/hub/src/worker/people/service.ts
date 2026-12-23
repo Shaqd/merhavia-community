@@ -1,5 +1,5 @@
-import { APPS, isAppId, type AppId, type Role, type SignedInUser } from '@merhavia/auth';
-import { normalizeName, normalizePhone } from '../fields';
+import { APPS, isAppId, normalizeName, type AppId, type Role, type SignedInUser } from '@merhavia/auth';
+import { normalizePhone } from '../fields';
 import { createLink, type NewLink } from '../links/service';
 import * as repo from './repository';
 import type { Person } from './repository';
@@ -104,7 +104,7 @@ function parsePersonInput(body: Record<string, unknown>): { ok: true; input: Per
   const input: PersonInput = { roles: {} };
 
   if (body.displayName !== undefined) {
-    const name = typeof body.displayName === 'string' ? normalizeName(body.displayName) : null;
+    const name = normalizeName(body.displayName);
     if (name === null) return { ok: false, error: 'invalid-name' };
     input.displayName = name;
   }
