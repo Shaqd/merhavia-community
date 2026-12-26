@@ -5,17 +5,17 @@ import { env, exports } from 'cloudflare:workers';
 
 export const DANA = 1; // Events admin, so a community admin
 export const YOSSI = 2; // Events member
-export const RINA = 3; // signed up, but no Events access
+export const RINA = 3; // signed up, but no access to Events
 export const DISABLED = 4; // Events member whose account was disabled
 export const NOA = 5; // Events member
 export const INVITED = 6; // Events member who hasn't signed up yet
+export const GAL = 7; // system admin, never given a role in Events
 
 export async function resetDatabase(): Promise<void> {
   // Children before parents, so foreign keys never block a delete.
   await env.DB.batch(
     [
       'events_templates',
-      'events_app_admins',
       'events_space_members',
       'events_spaces',
       'hub_one_time_links',
@@ -34,13 +34,14 @@ export async function resetDatabase(): Promise<void> {
     user.bind(DISABLED, 'אבי', '+972504444444', 'avi@example.com', 'disabled'),
     user.bind(NOA, 'נועה בר', '+972505555555', 'noa@example.com', 'active'),
     user.bind(INVITED, 'גיל', '+972506666666', null, 'invited'),
+    user.bind(GAL, 'גל', '+972507777777', 'gal@example.com', 'active'),
     member.bind(DANA, 'events', 'admin'),
-    member.bind(DANA, 'hub', 'admin'),
     member.bind(YOSSI, 'events', 'member'),
-    member.bind(RINA, 'hub', 'admin'), // a hub admin is not automatically in the Events app
+    member.bind(RINA, 'hub', 'member'), // not an admin there, so not a system admin
     member.bind(DISABLED, 'events', 'member'),
     member.bind(NOA, 'events', 'member'),
     member.bind(INVITED, 'events', 'member'),
+    member.bind(GAL, 'hub', 'admin'),
   ]);
 }
 

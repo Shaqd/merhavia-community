@@ -23,7 +23,7 @@ const MESSAGES: Record<string, string> = {
   'not-yourself': "You can't disable yourself or remove your own admin role.",
   'not-found': 'This person no longer exists. Reload the page.',
   disabled: 'This person is disabled. Enable them first.',
-  forbidden: 'Only hub admins can do this.',
+  forbidden: 'Only system admins can do this.',
 };
 
 export function errorMessage(failure: Failure): string {

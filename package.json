@@ -21,8 +21,7 @@
     "test": "vitest run && npm run test --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "db:seed:local": "npm run db:seed:local -w apps/hub",
-    "admin:create": "npm run admin:create -w apps/hub --",
-    "app-admin:add": "npm run app-admin:add -w apps/events --"
+    "admin:create": "npm run admin:create -w apps/hub --"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.67.0",

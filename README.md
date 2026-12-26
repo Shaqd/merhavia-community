@@ -36,14 +36,13 @@ passes `/events` on to the Events app's own, on port 5174. So `/events` needs bo
 To sign in locally, use a seeded number such as `050-000-0001`. No email is sent: the code is
 printed in the terminal running `npm run dev:hub`, under `[dev email]`.
 
-`050-000-0001` is a hub admin, so **Manage people** (`/admin`) works for it. Add someone there and
-open their invite link to try an invite; its confirmation code goes to the same terminal.
+`050-000-0001` is a system admin, with every permission in every app. Add someone under **Manage people**
+(`/admin`) and open their invite link to try an invite; its confirmation code goes to the same terminal.
 `npm run admin:create` (docs/DEPLOY.md) prints a one-time sign-in link without any code.
 
 The Events app uses the hub's sign-in: its **Sign in** button goes to the hub and back.
-`050-000-0001` is a community admin there: create an event space at `/events` and add people to its guest
-list. To edit the common templates as well, make them the app admin:
-`npm run app-admin:add -- --phone 050-000-0001`.
+As `050-000-0001`, create an event space at `/events`, add people to its guest list, and edit the common
+templates. For a community admin's view, set someone's Events access to Admin on the People page.
 `050-000-0002` is an Events member, who sees a space once they are on its guest list. Take away
 someone's Events access on the People page to see the app turn them away. `/events/dev/paybox` opens a
 Paybox export in the browser, in development only.

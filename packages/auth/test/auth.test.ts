@@ -6,6 +6,7 @@ import {
   isoSeconds,
   isAppId,
   isSessionToken,
+  isSystemAdmin,
   newSessionToken,
   readCookie,
   roleIn,
@@ -64,9 +65,21 @@ describe('apps and roles', () => {
   });
 
   it("reads a person's role in an app", () => {
-    const user = { memberships: [{ app: 'hub', role: 'admin' as const }, { app: 'events', role: 'member' as const }] };
-    expect(roleIn(user, 'hub')).toBe('admin');
+    const user = { memberships: [{ app: 'events', role: 'member' as const }] };
     expect(roleIn(user, 'events')).toBe('member');
+    expect(roleIn(user, 'hub')).toBeNull();
     expect(roleIn(user, 'football')).toBeNull();
+  });
+
+  it('makes a system admin an admin of every app, whatever role they were given in it', () => {
+    const user = { memberships: [{ app: 'hub', role: 'admin' as const }, { app: 'events', role: 'member' as const }] };
+    expect(isSystemAdmin(user)).toBe(true);
+    for (const app of ['hub', 'events', 'football']) expect([app, roleIn(user, app)]).toEqual([app, 'admin']);
+  });
+
+  it("doesn't take an admin of one app for a system admin", () => {
+    expect(isSystemAdmin({ memberships: [] })).toBe(false);
+    expect(isSystemAdmin({ memberships: [{ app: 'events', role: 'admin' }, { app: 'hub', role: 'member' }] })).toBe(false);
+    expect(roleIn({ memberships: [{ app: 'events', role: 'admin' }] }, 'hub')).toBeNull();
   });
 });

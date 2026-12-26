@@ -5,7 +5,7 @@ import type { AdminEnv } from '../guard';
 import { fail } from '../http';
 import { createPerson, listPeople, newLinkFor, updatePerson } from './service';
 
-// The admin's people pages (hub admins only: the guard in app.ts). Every write requires a JSON
+// The admin's people pages (system admins only: the guard in app.ts). Every write requires a JSON
 // body, for the reason in packages/auth/src/request.ts.
 export function peopleRoutes(deps: Deps) {
   return new Hono<AdminEnv>()

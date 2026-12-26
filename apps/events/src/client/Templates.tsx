@@ -6,7 +6,7 @@ import { HOME, spacePath } from './paths';
 import { priceText } from './price';
 import { TemplateForm } from './TemplateForm';
 
-// The templates that events start from (docs/DESIGN.md §6): the common ones, which the app admin edits,
+// The templates that events start from (docs/DESIGN.md §6): the common ones, which system admins edit,
 // and each space's own copies, which the space's admins edit.
 
 /** What the form is open on, if it is: a template, or null for a new common one of this type. */
@@ -30,7 +30,7 @@ export function CommonTemplates() {
       <h2 className={`${TITLE} mt-2`}>Common templates</h2>
       <p className="mt-1 text-sm text-soft">
         Starting points for new events. Each space copies the ones it needs, and changing one here doesn't change those
-        copies. Only app admins see this page.
+        copies. Only system admins see this page.
       </p>
       <ErrorText text={error} />
       {templates === null && !error && <Loading className="mt-4" />}

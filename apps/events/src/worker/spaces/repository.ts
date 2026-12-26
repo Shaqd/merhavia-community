@@ -46,13 +46,16 @@ export async function setSpaceName(db: D1Database, spaceId: number, name: string
   await db.prepare('UPDATE events_spaces SET name = ? WHERE id = ?').bind(name, spaceId).run();
 }
 
-// The guest list, plus everyone else who has access to the Events app.
+// The guest list, plus everyone else who has access to the Events app: whoever was given it, and system
+// admins (the same rule as roleIn in packages/auth).
 const PERSON = `
   SELECT u.id, u.display_name AS displayName, substr(u.phone, -4) AS phoneEnd, m.role,
-         CASE WHEN a.user_id IS NULL OR u.status = 'disabled' THEN 'none' ELSE u.status END AS access
+         CASE WHEN u.status <> 'disabled' AND EXISTS (
+           SELECT 1 FROM hub_app_memberships a
+            WHERE a.user_id = u.id AND (a.app = 'events' OR (a.app = 'hub' AND a.role = 'admin'))
+         ) THEN u.status ELSE 'none' END AS access
     FROM hub_users u
     LEFT JOIN events_space_members m ON m.user_id = u.id AND m.space_id = ?
-    LEFT JOIN hub_app_memberships a ON a.user_id = u.id AND a.app = 'events'
    WHERE (m.role IS NOT NULL OR access <> 'none')`;
 
 export async function listPeople(db: D1Database, spaceId: number): Promise<SpacePerson[]> {

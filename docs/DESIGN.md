@@ -160,7 +160,7 @@ The graphic design comes later (§14). Until then, the pages are built so that i
   loop. The hub follows `next` only to a path of one of the apps in `packages/auth`'s list, on its own
   address, so it can't be used to send people to another site.
 - **Onboarding works through admin invite links.**
-  1. An admin adds the person (name, phone and app access) on the hub's People page (`/admin`).
+  1. A system admin adds the person (name, phone and app access) on the hub's People page (`/admin`).
   2. The admin sends the invite link on WhatsApp: the page opens a message to the person's number.
   3. The person enters their email, confirms it with a code, and is signed in.
 
@@ -171,11 +171,15 @@ The graphic design comes later (§14). Until then, the pages are built so that i
   send to the server, so it stays out of logs and link previews can't use it up. The page posts
   it. As with sessions, `hub_one_time_links` stores only the token's SHA-256, and only a person's
   newest link of each kind works.
-- **The first admin** comes from `npm run admin:create` (docs/DEPLOY.md), which makes someone a hub
-  admin and prints a sign-in link. It needs Cloudflare access, so the web can't reach it, and it is
-  also the way back in if every admin is locked out.
-- **Admins can't lock the hub out.** They can't disable themselves or drop their own hub admin
-  role, so at least one admin always remains. Disabling someone signs them out everywhere.
+- **System admins have every permission in every app** (decided 2026-12-23). They manage people and app
+  access, and count as admins of each app, including later ones, without being given access to it. In the
+  database that is the `admin` role in the hub, and `packages/auth` decides it for every app. Only the
+  owner, for now.
+- **The first system admin** comes from `npm run admin:create` (docs/DEPLOY.md), which also prints a
+  sign-in link. It needs Cloudflare access, so the web can't reach it, and it is also the way back in if
+  every system admin is locked out.
+- **There is always a system admin.** They can't disable themselves or drop their own role. Disabling
+  someone signs them out everywhere.
 - **Email comes from `signin@tomoni.co.il`,** through Resend. When Resend refuses or doesn't answer,
   the person is told email isn't working and to ask an admin for a sign-in link, the unsent code
   stops working, and the reason goes to the hub's logs. Nothing receives mail at the domain, so
@@ -276,8 +280,8 @@ Everyone is a signed-in member of the community, and sees only the spaces they b
 
 | Role | Covers | Can |
 |---|---|---|
-| App admin | The whole app | Edit the common templates, and everything below. Only the owner, for now |
-| Community admin | Every space | Create spaces, create an event without a space, appoint space admins, and everything below |
+| System admin (§5) | Every app | Manage people and their access, edit the common templates, and everything below. Only the owner, for now |
+| Community admin | Every space | Create and rename spaces, create an event without a space, appoint space admins, and everything below |
 | Space admin | One space | Run its events, guest list, templates, Paybox import and inventory, see its history, and appoint event admins |
 | Event admin, temporary | One event | Run that event: its settings, registrations, who has paid, items and purchases. Not the space's other events, history, templates or guest list |
 | Member | One space | See its open events, register, choose what to bring, and see their own payment status |
@@ -289,13 +293,12 @@ Everyone is a signed-in member of the community, and sees only the spaces they b
   payment are always visible to them. The Worker leaves hidden details out of its answer, rather than
   the page hiding them.
 - **The hub decides who can open the Events app; the Events app decides the rest.** A community admin is
-  the hub's `admin` role for Events. The other roles are in the app's own tables, and the app admin is
-  set by a script (docs/DEPLOY.md), like the first hub admin. An app admin needs access to the Events app
-  from the hub like anyone else.
+  the hub's `admin` role for Events. They can't manage people. Space and event admins are in the app's own
+  tables. An earlier app admin role, only for the common templates, became part of the system admin.
 - **An event admin's access ends when the event is closed or cancelled.** They can't run the Paybox
   import, because the export covers the whole group's payments and not one event's.
 - **Space admins build the guest list from people who already have access to the Events app.** Adding a
-  new person to the community, and giving them that access, stays with the hub's admins. The list shows
+  new person to the community, and giving them that access, stays with system admins. The list shows
   names only, plus the last 4 digits of the phone when two people share a name.
 - **Space admins can't change who the space's admins are,** themselves included. Only a community admin
   appoints or removes them.
@@ -310,7 +313,7 @@ can be used as it is, with nothing left to fill in but the date.
 
 | Level | Edited by | Starts as |
 |---|---|---|
-| Common | The app admin | Written for everyone, in several variations per type |
+| Common | System admins | Written for everyone, in several variations per type |
 | Space | The space's admins | A copy of a common template, or of another one in the space. A space can have several and doesn't have to use them all |
 | Event | The space's admins and the event's admin | A copy of one of its space's templates. These are the event's own settings |
 
@@ -326,7 +329,7 @@ can be used as it is, with nothing left to fill in but the date.
 - **A template has a name of its own,** apart from the event title it sets, to tell variations apart. Its
   type is chosen once and never changes.
 - **Only those who manage a space see its templates,** at `/events/spaces/3/templates`. The common ones are
-  at `/events/templates`, for the app admin.
+  at `/events/templates`, for system admins.
 - **To use a common template the space doesn't have yet,** its admins copy it into the space first.
 
 | Setting | Examples |
@@ -341,7 +344,7 @@ can be used as it is, with nothing left to fill in but the date.
 The date, status, guest list, registrations and admins aren't in a template: they belong to one event or
 to the space. The first common templates: a shared BBQ with a price per person, a shared BBQ with a fixed
 price, and a bring-your-own BBQ. A migration adds them, with the amounts from the table above (§6, Price)
-as examples for the app admin to change.
+as examples to change.
 
 ### Creating an event (decided 2026-12-22)
 - **An admin picks the space, one of its templates, and the date.** Every other setting is filled in and
@@ -359,7 +362,8 @@ as examples for the app admin to change.
 - Bring list: assign **only themselves** to items (e.g. one of 4 tables), and remove themselves.
 
 ### Admins (desktop-first)
-- Community admins: manage people and app access (hub admin pages), and create spaces and one-time events.
+- System admins: manage people and app access (the hub's People page), and edit the common templates.
+- Community admins: create spaces and one-time events.
 - Run events: create, open, close, cancel.
 - Set the event's price and the budget, and manage the space's guest list and templates.
 - Edit the default item catalog, and override items per event.
@@ -476,7 +480,7 @@ Hub:
 Events:
 - **Spaces and roles:** `events_spaces` (name, Paybox group, whether it is temporary),
   `events_space_members` (person and role in a space: `member` | `admin`),
-  `events_event_admins` (person and event), `events_app_admins`
+  `events_event_admins` (person and event). `events_app_admins` is no longer used; M2's third PR drops it
 - **Templates:** `events_templates` (its space, or none for a common one; name, type and whether it is
   hidden; the settings as JSON; the template it came from and that template's snapshot)
 - **Events and items:** `events_events` (with its space, a `type`, a JSON `details` column, and its
@@ -571,7 +575,7 @@ Accounts the owner creates, all personal and never the employer's:
 | # | Milestone | Done when |
 |---|---|---|
 | M0 | Foundations | Skeleton monorepo; CI and deploy to `*.workers.dev`; local dev works. Spike proves in-browser Paybox decryption, sends one email code (needs the domain and Resend), and runs two apps' migrations on one shared database |
-| M1 | Hub + backups | Users, memberships, invites, email-code sign-in, sessions, hub admin pages; nightly backup running |
+| M1 | Hub + backups | Users, memberships, invites, email-code sign-in, sessions, the People page; nightly backup running |
 | M2 | Events core | Event spaces with their roles and guest lists, templates at all three levels, events of both BBQ types, the Past section, catalog and event items, bring list with self-assign, registrations, buy list, purchases |
 | M3 | Paybox | Browser import, matching, review list, create-user-from-payment, payouts vs purchases, onboarding from history |
 | M4 | Inventory and budget | Durable stock, movements, budget engine, meat suggestion, event history views |
@@ -605,9 +609,8 @@ Accounts the owner creates, all personal and never the employer's:
 
 **M2, planned as six PRs (2026-12-23).** Each builds on the one before:
 1. **Event spaces, done:** creating and renaming spaces, their guest lists, and space admins.
-2. **Templates, done:** common ones and each space's copies, with prices and "Reset to defaults", and the
-   app admin, who edits the common ones. What is hidden from members joins the settings in PR 4, and items
-   in PRs 5 and 6. Settings saved before that won't have the new fields, so from PR 4 on, reading them has
+2. **Templates, done:** common ones and each space's copies, with prices and "Reset to defaults". What is
+   hidden from members joins the settings in PR 4, and items in PRs 5 and 6. Settings saved before that won't have the new fields, so from PR 4 on, reading them has
    to fill in the defaults. For what is hidden, the default is hidden.
 3. **Events:** created from a template, with or without a space (temporary spaces), then opened, closed or
    cancelled. Event admins and the Past sections.

@@ -63,7 +63,7 @@ export function Spaces({ me }: { me: Me }) {
       )}
       {me.isCommunityAdmin && spaces !== null && <NewSpace />}
       <p className="mt-6 flex gap-4 text-sm">
-        {me.isAppAdmin && (
+        {me.isSystemAdmin && (
           <PageLink to={COMMON_TEMPLATES} className={LINK}>
             Common templates
           </PageLink>

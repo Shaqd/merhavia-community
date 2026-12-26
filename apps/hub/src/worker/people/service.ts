@@ -3,7 +3,7 @@ import { createLink, type NewLink } from '../links/service';
 import * as repo from './repository';
 import type { Person } from './repository';
 
-// Hub admins manage people (docs/DESIGN.md §5): add a person and send them an invite link, edit
+// System admins manage people (docs/DESIGN.md §5): add a person and send them an invite link, edit
 // their name, phone and app access, disable them, and make one-time links.
 
 type InputError = 'invalid-request' | 'invalid-name' | 'invalid-phone' | 'invalid-role';
@@ -51,7 +51,7 @@ export async function createPerson(
 /**
  * Changes what the body names: displayName, phone, disabled (true or false) and roles (per app, a
  * role or null for no access). All changes apply together or not at all. Admins can't disable
- * themselves or drop their own hub admin role, so the hub always keeps at least one admin.
+ * themselves or drop their own system admin role, so there is always at least one.
  */
 export async function updatePerson(
   db: D1Database,

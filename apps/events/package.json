@@ -11,8 +11,7 @@
     "typecheck": "wrangler types && tsc -p tsconfig.app.json && tsc -p tsconfig.worker.json && tsc -p tsconfig.test.json && tsc -p tsconfig.node.json",
     "db:migrate:local": "wrangler d1 migrations apply DB --local --persist-to ../../.wrangler/state",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
-    "deploy": "wrangler deploy",
-    "app-admin:add": "node scripts/add-app-admin.ts"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@merhavia/auth": "*",

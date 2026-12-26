@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { call, cookieFor, count, DANA, resetDatabase, RINA, YOSSI } from './helpers';
 
@@ -22,12 +23,14 @@ describe('who can manage people', () => {
     ['POST', `/admin/people/${YOSSI}/link`, {}],
   ];
 
-  it('only signed-in hub admins', async () => {
-    const member = await cookieFor(YOSSI); // Events member, not a hub admin
+  it('only signed-in system admins', async () => {
+    // An admin of another app is not a system admin.
+    await env.DB.prepare("UPDATE hub_app_memberships SET role = 'admin' WHERE user_id = ? AND app = 'events'").bind(YOSSI).run();
+    const eventsAdmin = await cookieFor(YOSSI);
     for (const [method, path, body] of routes) {
       const signedOut = await call(method, path, { body });
       expect([method, path, signedOut.status, await signedOut.json()]).toEqual([method, path, 401, { error: 'signed-out' }]);
-      const notAdmin = await call(method, path, { body, cookie: member });
+      const notAdmin = await call(method, path, { body, cookie: eventsAdmin });
       expect([method, path, notAdmin.status, await notAdmin.json()]).toEqual([method, path, 403, { error: 'forbidden' }]);
     }
     expect(await count('SELECT COUNT(*) AS n FROM hub_users')).toBe(3);
@@ -172,7 +175,7 @@ describe('editing a person', () => {
     expect((await rina.json<{ person: unknown }>()).person).toMatchObject({ status: 'invited' });
   });
 
-  it("admins can't disable themselves or drop their own hub admin role", async () => {
+  it("admins can't disable themselves or drop their own system admin role", async () => {
     for (const body of [{ disabled: true }, { roles: { hub: null } }, { displayName: 'דנה', roles: { hub: null } }]) {
       const res = await call('PATCH', `/admin/people/${DANA}`, { cookie: admin, body });
       expect([body, res.status, await res.json()]).toEqual([body, 403, { error: 'not-yourself' }]);

@@ -1,4 +1,4 @@
-// Makes someone a hub admin and prints a one-time sign-in link for them (docs/DEPLOY.md).
+// Makes someone a system admin and prints a one-time sign-in link for them (docs/DEPLOY.md).
 //
 // The first admin can't be invited, since nobody can invite them. The link needs no email, so this
 // works even when email doesn't. It is also the way back in if every admin is locked out. It needs
@@ -59,7 +59,7 @@ runSql(sql, { appDir: join(import.meta.dirname, '..'), remote: values.remote });
 
 const hub = values['hub-url'] ?? (values.remote ? DEPLOYED_HUB : LOCAL_HUB);
 console.log(`
-${displayName} (${phone}) is now a hub admin${values.remote ? ' on the deployed hub' : ' locally'}.
+${displayName} (${phone}) is now a system admin${values.remote ? ' on the deployed hub' : ' locally'}.
 One-time sign-in link, valid for ${LINK_TTL_HOURS} hours:
 
   ${hub}/link#${token}

@@ -22,7 +22,7 @@ export const deps: Deps = {
 };
 const app = createApp(deps);
 
-/** The test people: Dana is a hub admin, Yossi an active Events member, Rina invited. */
+/** The test people: Dana is a system admin, Yossi an active Events member, Rina invited. */
 export const DANA = 1;
 export const YOSSI = 2;
 export const RINA = 3;

@@ -70,7 +70,7 @@ Use personal accounts and a personal email throughout, never an employer's.
    - https://merhavia.tomoni.co.il/api/health
    - https://merhavia.tomoni.co.il/events/api/health
 
-6. **Sign in with a code**, once `AUTH_SECRET` and the first admin are set up (both below). Check
+6. **Sign in with a code**, once `AUTH_SECRET` and the first system admin are set up (both below). Check
    that the email arrives and isn't in spam. In Gmail, **Show original** should say PASS for SPF,
    DKIM and DMARC. Once it does, change the `_dmarc` record to `v=DMARC1; p=quarantine;`, so mail
    that only pretends to come from the domain goes to spam. Done on 2026-12-23: all three passed.
@@ -150,10 +150,11 @@ npx wrangler secret put RESEND_API_KEY --name merhavia-hub
 Until it is set, codes and invite confirmations answer `email-unavailable`. One-time sign-in links
 don't need it either.
 
-## The first admin
+## The first system admin
 
-Nobody can invite the first admin, so a script makes them one and prints a one-time sign-in link,
-which needs no email. Run it on your own machine, with wrangler signed in to the personal account:
+A system admin has every permission in every app. Nobody can invite the first one, so a script
+sets them up and prints a one-time sign-in link, which needs no email. Run it on your own machine, with
+wrangler signed in to the personal account:
 
 ```bash
 npm run admin:create -- --remote --name "Your name" --phone 050-123-4567 --email you@example.com
@@ -161,24 +162,12 @@ npm run admin:create -- --remote --name "Your name" --phone 050-123-4567 --email
 
 The link works once, within 24 hours. Open it yourself: anyone who has it can sign in as you.
 
-The same command is the way back in if every admin is locked out. If someone already has that
-phone number, they become an active hub admin with the given name and email, and keep their other
+The same command is the way back in if every system admin is locked out. If someone already has that
+phone number, they become an active system admin with the given name and email, and keep their other
 app access. Without `--remote`, it writes to the local database instead.
 
 After that, **Manage people** in the hub adds everyone else and makes their invite links. Accepting
 an invite needs email: the person confirms their address with a code.
-
-## The Events app admin
-
-The app admin edits the common event templates, and can do everything a community admin can. The hub can't
-give this role; a script does, for someone who is already in the community:
-
-```bash
-npm run app-admin:add -- --remote --phone 050-123-4567
-```
-
-They also need access to Events, from **Manage people** in the hub. The script says so if it is missing.
-Taking that access away, or disabling them, stops them being an app admin too.
 
 ## Backups
 
