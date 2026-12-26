@@ -1,6 +1,21 @@
 import type { Role } from '@merhavia/auth';
-import { Badge, byHebrewName, ErrorText, HEADING, INPUT, LINK, Loading, PANEL } from '@merhavia/ui';
-import { useEffect, useState, type ReactNode } from 'react';
+import {
+  Badge,
+  byHebrewName,
+  DoneMessage,
+  Empty,
+  ErrorText,
+  HEADING,
+  HINT,
+  INPUT,
+  LoadStatus,
+  PANEL,
+  SMALL_BUTTON,
+  useLoaded,
+  type Done,
+} from '@merhavia/ui';
+import { useState, type ReactNode } from 'react';
+import { texts } from '../shared/texts';
 import { api, errorMessage, type SpacePerson } from './api';
 
 /**
@@ -8,50 +23,46 @@ import { api, errorMessage, type SpacePerson } from './api';
  * Space admins add and remove members. Only community admins appoint space admins or remove them.
  */
 export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCommunityAdmin: boolean }) {
-  const [people, setPeople] = useState<SpacePerson[] | null>(null);
+  const loaded = useLoaded(() => api.people(spaceId));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState<ReadonlySet<number>>(new Set());
   const [search, setSearch] = useState('');
+  const [done, setDone] = useState<Done | null>(null);
 
-  useEffect(() => {
-    api.people(spaceId).then((result) => {
-      if (result.ok) setPeople(result.data.people);
-      else setError(errorMessage(result));
-    });
-  }, [spaceId]);
-
-  async function setRole(person: SpacePerson, role: Role | null) {
+  async function setRole(person: SpacePerson, role: Role | null, isUndo = false) {
     setError(null);
     setSaving((ids) => new Set(ids).add(person.id));
     const result = await api.setRole(spaceId, person.id, role);
     setSaving((ids) => new Set([...ids].filter((id) => id !== person.id)));
-    if (result.ok) {
-      const saved = result.data.person;
-      setPeople((list) => list && list.map((p) => (p.id === saved.id ? saved : p)));
-    } else setError(errorMessage(result));
+    if (!result.ok) return setError(errorMessage(result));
+    const saved = result.data.person;
+    loaded.setData((data) => data && { people: data.people.map((p) => (p.id === saved.id ? saved : p)) });
+    setDone({
+      text: texts.guests.changed(saved.displayName, person.role, saved.role),
+      undo: isUndo ? undefined : () => setRole(saved, person.role, true),
+    });
   }
 
-  if (people === null) {
-    return <div className="mt-6">{error ? <ErrorText text={error} /> : <Loading />}</div>;
-  }
+  if (loaded.data === null) return <LoadStatus loaded={loaded} message={errorMessage} />;
 
+  const { people } = loaded.data;
   const sorted = [...people].sort((a, b) => byHebrewName(a.displayName, b.displayName));
   const guests = sorted.filter((p) => p.role !== null);
   const others = sorted.filter((p) => p.role === null && p.access !== 'none');
   const found = others.filter((p) => p.displayName.includes(search.trim()));
 
   function row(person: SpacePerson, actions: ReactNode) {
-    const sharesName = people!.some((p) => p.id !== person.id && p.displayName === person.displayName);
+    const sharesName = people.some((p) => p.id !== person.id && p.displayName === person.displayName);
     return (
-      <li key={person.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-faint px-3 py-2 last:border-0">
+      <li key={person.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-faint px-3 py-2 last:border-0">
         <span className="flex flex-wrap items-center gap-2">
           <bdi>{person.displayName}</bdi>
-          {sharesName && <span className="text-soft">(phone ends in {person.phoneEnd})</span>}
-          {person.role === 'admin' && <Badge tone="strong">space admin</Badge>}
-          {person.access === 'invited' && <Badge tone="waiting">hasn't signed up yet</Badge>}
-          {person.access === 'none' && <Badge tone="quiet">no access to Events</Badge>}
+          {sharesName && <span className={HINT}>{texts.guests.phoneEnd(person.phoneEnd)}</span>}
+          {person.role === 'admin' && <Badge tone="strong">{texts.guests.spaceAdmin}</Badge>}
+          {person.access === 'invited' && <Badge tone="waiting">{texts.guests.invited}</Badge>}
+          {person.access === 'none' && <Badge tone="quiet">{texts.guests.noAccess}</Badge>}
         </span>
-        <span className="ms-auto flex gap-3 whitespace-nowrap">{actions}</span>
+        <span className="ms-auto flex flex-wrap justify-end gap-2 whitespace-nowrap">{actions}</span>
       </li>
     );
   }
@@ -62,8 +73,8 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
         type="button"
         disabled={saving.has(person.id)}
         onClick={() => setRole(person, role)}
-        aria-label={`${label}: ${person.displayName}`}
-        className={LINK}
+        aria-label={texts.guests.actionFor(label, person.displayName)}
+        className={SMALL_BUTTON}
       >
         {label}
       </button>
@@ -71,25 +82,27 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-3">
+    <div className="flex flex-col gap-3">
       <ErrorText text={error} />
-      <div className="grid items-start gap-6 text-sm md:grid-cols-2">
-        <section>
-          <h3 className={HEADING}>Guest list ({guests.length})</h3>
-          <p className="mt-1 text-soft">They see this space and its events.</p>
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className={HEADING}>{texts.guests.title(guests.length)}</h2>
+            <p className={HINT}>{texts.guests.about}</p>
+          </div>
           {guests.length === 0 ? (
-            <p className="mt-3 text-soft">Nobody yet.</p>
+            <Empty text={texts.guests.nobody} />
           ) : (
-            <ul className={LIST}>
+            <ul className={PANEL}>
               {guests.map((person) =>
                 row(
                   person,
                   <>
                     {isCommunityAdmin &&
                       (person.role === 'admin'
-                        ? action(person, 'Remove as admin', 'member')
-                        : action(person, 'Make admin', 'admin'))}
-                    {(isCommunityAdmin || person.role !== 'admin') && action(person, 'Remove', null)}
+                        ? action(person, texts.guests.removeAdmin, 'member')
+                        : action(person, texts.guests.makeAdmin, 'admin'))}
+                    {(isCommunityAdmin || person.role !== 'admin') && action(person, texts.guests.remove, null)}
                   </>,
                 ),
               )}
@@ -97,33 +110,36 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
           )}
         </section>
 
-        <section>
-          <h3 className={HEADING}>Add people</h3>
-          <p className="mt-1 text-soft">Someone missing? A system admin gives them access to Events first.</p>
+        <section className="flex flex-col gap-3">
+          <div>
+            <h2 className={HEADING}>{texts.guests.addTitle}</h2>
+            <p className={HINT}>{texts.guests.addAbout}</p>
+          </div>
           {others.length === 0 ? (
-            <p className="mt-3 text-soft">Everyone with access to Events is on the list.</p>
+            <p className={HINT}>{texts.guests.everyoneAdded}</p>
           ) : (
             <>
               <input
                 type="search"
-                aria-label="Search by name"
-                placeholder="Search by name"
+                aria-label={texts.guests.search}
+                placeholder={texts.guests.search}
                 dir="auto"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className={`${INPUT} mt-3 w-full bg-panel`}
+                className={`${INPUT} w-full`}
               />
               {found.length === 0 ? (
-                <p className="mt-3 text-soft">Nobody by that name.</p>
+                <p className={HINT}>{texts.guests.notFound}</p>
               ) : (
-                <ul className={`${LIST} max-h-96 overflow-y-auto`}>{found.map((person) => row(person, action(person, 'Add', 'member')))}</ul>
+                <ul className={`${PANEL} max-h-96 overflow-y-auto`}>
+                  {found.map((person) => row(person, action(person, texts.guests.add, 'member')))}
+                </ul>
               )}
             </>
           )}
         </section>
       </div>
+      <DoneMessage done={done} onClose={() => setDone(null)} />
     </div>
   );
 }
-
-const LIST = `${PANEL} mt-3`;

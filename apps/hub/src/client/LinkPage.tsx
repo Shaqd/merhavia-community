@@ -1,61 +1,59 @@
-import { CARD, ErrorText, Field, INPUT, LINK, Loading, PRIMARY, SuccessText, TITLE, type Result } from '@merhavia/ui';
-import { useEffect, useState, type FormEvent } from 'react';
+import {
+  ErrorText,
+  Field,
+  INPUT,
+  Loading,
+  LoadStatus,
+  Page,
+  PANEL,
+  PRIMARY,
+  SMALL_BUTTON,
+  SuccessText,
+  useLoaded,
+  type Failure,
+  type Result,
+} from '@merhavia/ui';
+import { useState, type FormEvent } from 'react';
+import { texts } from '../shared/texts';
 import { api, type User } from './api';
-import { CodeField, errorMessage } from './ui';
+import { CodeField, errorMessage, fieldErrors } from './ui';
 
 // The page a one-time link opens: /link#<token>. The token sits in the URL fragment, which browsers
 // never send to the server, so it stays out of logs; this page posts it to the API instead.
 //   Invite:       enter email → code by email → signed in.
 //   Sign-in link: one button → signed in.
 
-type Step =
-  | { kind: 'checking' }
-  | { kind: 'invalid' }
-  | { kind: 'error' }
-  | { kind: 'sign-in'; displayName: string }
-  | { kind: 'email'; displayName: string }
-  | { kind: 'code'; displayName: string; email: string };
+type Step = { kind: 'invalid' } | { kind: 'sign-in' } | { kind: 'email' } | { kind: 'code'; email: string };
 
 export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (user: User) => void }) {
-  const [step, setStep] = useState<Step>({ kind: 'checking' });
+  const link = useLoaded(() => api.checkLink(token));
+  // Where the person got to since the link was checked.
+  const [laterStep, setStep] = useState<Step | null>(null);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    api.checkLink(token).then((result) => {
-      if (result.ok) {
-        const { purpose, displayName } = result.data;
-        setStep(purpose === 'invite' ? { kind: 'email', displayName } : { kind: 'sign-in', displayName });
-      } else {
-        setStep({ kind: result.error === 'link-invalid' ? 'invalid' : 'error' });
-      }
-    });
-  }, [token]);
 
   /** Runs an API call with the busy flag and error handling; on success hands the data on. */
   async function run<T>(request: Promise<Result<T>>, then: (data: T) => void) {
     setBusy(true);
-    setError(null);
+    setFailure(null);
     setNotice(null);
     const result = await request;
     setBusy(false);
     if (result.ok) return then(result.data);
     if (result.error === 'link-invalid') return setStep({ kind: 'invalid' });
-    setError(errorMessage(result));
+    setFailure(result);
   }
 
   function sendCode(event?: FormEvent) {
     event?.preventDefault();
-    if (step.kind !== 'email' && step.kind !== 'code') return;
-    const { displayName } = step;
-    const resend = step.kind === 'code';
+    const resend = laterStep?.kind === 'code';
     run(api.sendInviteCode(token, email), (data) => {
-      if (resend) setNotice('A new code is on its way.');
+      if (resend) setNotice(texts.code.newSent);
       setCode('');
-      setStep({ kind: 'code', displayName, email: data.email });
+      setStep({ kind: 'code', email: data.email });
     });
   }
 
@@ -68,41 +66,48 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
     run(api.useSignInLink(token), (data) => onSignedIn(data.user));
   }
 
-  return (
-    <section className={CARD}>
-      {step.kind === 'checking' && <Loading text="Checking your link…" />}
+  if (laterStep?.kind === 'invalid' || link.failure?.error === 'link-invalid') {
+    return (
+      <Page title={texts.link.invalidTitle}>
+        <p className={`${PANEL} p-4`}>{texts.errors['link-invalid']}</p>
+      </Page>
+    );
+  }
 
-      {step.kind === 'invalid' && (
-        <>
-          <h2 className={TITLE}>This link doesn't work</h2>
-          <p className="mt-2 text-sm">{errorMessage({ ok: false, error: 'link-invalid', details: {} })}</p>
-        </>
-      )}
+  if (link.data === null) {
+    return (
+      <Page title={null}>
+        {link.failure ? <LoadStatus loaded={link} message={errorMessage} /> : <Loading text={texts.link.checking} />}
+      </Page>
+    );
+  }
 
-      {step.kind === 'error' && <ErrorText text="Can't reach the server. Reload the page to try again." />}
+  const { purpose, displayName } = link.data;
+  const firstStep: Step = purpose === 'invite' ? { kind: 'email' } : { kind: 'sign-in' };
+  const step = laterStep ?? firstStep;
 
-      {step.kind === 'sign-in' && (
-        <div className="flex flex-col gap-3">
-          <h2 className={TITLE}>
-            Hi, <bdi>{step.displayName}</bdi>
-          </h2>
-          <p className="text-sm">This link signs you in on this device. It works once.</p>
-          <ErrorText text={error} />
+  if (step.kind === 'sign-in') {
+    return (
+      <Page title={texts.link.hi(displayName)}>
+        <div className={`${PANEL} flex flex-col gap-3 p-4`}>
+          <p>{texts.link.signsIn}</p>
+          <ErrorText text={failure && errorMessage(failure)} />
           <button type="button" onClick={signIn} disabled={busy} className={PRIMARY}>
-            {busy ? 'Signing in…' : 'Sign in'}
+            {busy ? texts.link.signingIn : texts.link.signIn}
           </button>
         </div>
-      )}
+      </Page>
+    );
+  }
 
-      {step.kind === 'email' && (
-        <form onSubmit={sendCode} className="flex flex-col gap-3">
-          <h2 className={TITLE}>
-            Welcome, <bdi>{step.displayName}</bdi>
-          </h2>
-          <p className="text-sm">
-            Enter your email address. We'll send a code to confirm it, and your sign-in codes will go there too.
-          </p>
-          <Field label="Email">
+  const errors = fieldErrors(failure, [step.kind]);
+
+  if (step.kind === 'email') {
+    return (
+      <Page title={texts.link.welcome(displayName)}>
+        <form onSubmit={sendCode} className={`${PANEL} flex flex-col gap-3 p-4`}>
+          <p>{texts.link.enterEmail}</p>
+          <Field label={texts.link.email} error={errors.on('email')}>
             <input
               type="email"
               inputMode="email"
@@ -114,45 +119,43 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
               className={INPUT}
             />
           </Field>
-          <ErrorText text={error} />
+          <ErrorText text={errors.rest} />
           <button type="submit" disabled={busy} className={PRIMARY}>
-            {busy ? 'Sending…' : 'Send code'}
+            {busy ? texts.code.sending : texts.code.send}
           </button>
         </form>
-      )}
+      </Page>
+    );
+  }
 
-      {step.kind === 'code' && (
-        <form onSubmit={accept} className="flex flex-col gap-3">
-          <h2 className={TITLE}>Check your email</h2>
-          <p className="text-sm">
-            We sent a 6-digit code to <bdi className="font-medium">{step.email}</bdi>. If you don't see it, check your
-            spam folder.
-          </p>
-          <CodeField value={code} onChange={setCode} />
-          <ErrorText text={error} />
-          <SuccessText text={notice} />
-          <button type="submit" disabled={busy} className={PRIMARY}>
-            {busy ? 'Checking…' : 'Confirm'}
+  return (
+    <Page title={texts.link.checkEmail}>
+      <form onSubmit={accept} className={`${PANEL} flex flex-col gap-3 p-4`}>
+        <p>{texts.code.sentTo(step.email)}</p>
+        <CodeField value={code} error={errors.on('code')} onChange={setCode} />
+        <ErrorText text={errors.rest} />
+        <SuccessText text={notice} />
+        <button type="submit" disabled={busy} className={PRIMARY}>
+          {busy ? texts.code.checking : texts.link.confirm}
+        </button>
+        <div className="flex flex-wrap justify-between gap-2">
+          <button type="button" disabled={busy} onClick={() => sendCode()} className={SMALL_BUTTON}>
+            {texts.code.sendNew}
           </button>
-          <div className="flex justify-between text-sm">
-            <button type="button" disabled={busy} onClick={() => sendCode()} className={LINK}>
-              Send a new code
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setStep({ kind: 'email', displayName: step.displayName });
-                setError(null);
-                setNotice(null);
-              }}
-              className={LINK}
-            >
-              Use a different email
-            </button>
-          </div>
-        </form>
-      )}
-    </section>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setStep({ kind: 'email' });
+              setFailure(null);
+              setNotice(null);
+            }}
+            className={SMALL_BUTTON}
+          >
+            {texts.link.differentEmail}
+          </button>
+        </div>
+      </form>
+    </Page>
   );
 }

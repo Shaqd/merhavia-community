@@ -5,7 +5,7 @@ import { APPS, type AppId } from '@merhavia/auth';
  * one of the other apps here. Anything else is ignored, so the hub can't be used to bounce people
  * to a site that isn't ours (an "open redirect"). `origin` is the hub's own.
  */
-export function nextPage(search: string, origin: string): { path: string; appName: string } | null {
+export function nextPage(search: string, origin: string): { path: string; app: AppId } | null {
   const next = new URLSearchParams(search).get('next');
   if (next === null) return null;
   let url: URL;
@@ -17,7 +17,7 @@ export function nextPage(search: string, origin: string): { path: string; appNam
   if (url.origin !== origin) return null;
   const app = appAt(url.pathname);
   // Only the path is passed on, never the address as given, so it can't lead off this origin.
-  return app === null ? null : { path: url.pathname + url.search + url.hash, appName: APPS[app].name };
+  return app === null ? null : { path: url.pathname + url.search + url.hash, app };
 }
 
 /** The app other than the hub that serves this path, or null: the hub serves everything else. */

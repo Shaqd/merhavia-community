@@ -10,9 +10,9 @@ it, part-time, and merges every change.
    differs from the design.
 3. [docs/DEPLOY.md](docs/DEPLOY.md): how it is deployed, set up and restored. [README.md](README.md): how to run it.
 
-## Where the work stands (2026-12-26)
-M0 and M1 are done. Of M2, steps 1 to 4 are done: event spaces, templates, the shared look and system admins.
-**Next is step 5, the groundwork for the pages** (DESIGN §13 and §4), then step 6, events. Keep this section and
+## Where the work stands (2026-12-27)
+M0 and M1 are done. Of M2, steps 1 to 5 are done: event spaces, templates, the shared look, system admins and the
+groundwork for the pages. **Next is step 6, events** (DESIGN §13 and §6), then step 7, Hebrew. Keep this section and
 DESIGN §13 up to date in every PR that finishes a step.
 
 ## Commands
@@ -35,8 +35,8 @@ Run that before every PR: CI runs the same. The parts don't depend on each other
 - **The Worker decides who may do what,** on every request. Hiding something on the page is not enough, and something a
   person may not see answers as if it didn't exist.
 - **Every write is a JSON request,** even an empty one (`{}`). That is what blocks forms on other sites.
-- **Pages take colours and shared pieces from `packages/ui`.** Lint refuses a page's own colours. Layout uses start and
-  end, never left and right, because the pages move to Hebrew.
+- **Pages take colours and shared pieces from `packages/ui`,** and their words from the app's `src/shared/texts.ts`. Lint
+  refuses a page's own. Layout uses start and end, never left and right, because the pages move to Hebrew.
 - **Free plan:** 10 ms of CPU for each request, 50 database queries for each request, and no payment card on the
   account. Heavy work belongs in the browser.
 - **No service, package or cost is added** without the owner's agreement.

@@ -1,54 +1,40 @@
 import { APPS, isSystemAdmin, roleIn, type AppId } from '@merhavia/auth';
-import { Badge, CARD, ErrorText, LINK, PageLink, PRIMARY, SECONDARY, TITLE } from '@merhavia/ui';
-import { useState } from 'react';
-import { api, type User } from './api';
+import { Badge, commonTexts, Empty, HEADING, HINT, Page, PageLink, PANEL, PANEL_LINK, PRIMARY } from '@merhavia/ui';
+import { texts } from '../shared/texts';
+import type { User } from './api';
 import { formatPhone } from './ui';
 
 // Every app but this one.
 const OTHER_APPS = (Object.keys(APPS) as AppId[]).filter((app) => app !== 'hub');
 
-export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+export function Home({ user }: { user: User }) {
   const apps = OTHER_APPS.filter((app) => roleIn(user, app) !== null);
 
-  async function signOut() {
-    setBusy(true);
-    setError(false);
-    const result = await api.signOut();
-    setBusy(false);
-    if (result.ok) onSignedOut();
-    else setError(true);
-  }
-
   return (
-    <section className={`${CARD} flex flex-col gap-4`}>
-      <div>
-        <h2 className={TITLE}>
-          Hi, <bdi>{user.displayName}</bdi>
-        </h2>
-        <p className="mt-1 text-sm text-soft">
+    <Page title={texts.account.title}>
+      <div className={`${PANEL} flex flex-col items-start gap-1 p-4`}>
+        <p className="font-semibold">
+          <bdi>{user.displayName}</bdi>
+        </p>
+        <p className={HINT}>
           <bdi>{formatPhone(user.phone)}</bdi> · <bdi>{user.email}</bdi>
         </p>
-        {isSystemAdmin(user) && (
-          <p className="mt-2">
-            <Badge tone="strong">system admin</Badge>
-          </p>
-        )}
+        {isSystemAdmin(user) && <Badge tone="strong">{texts.account.systemAdmin}</Badge>}
       </div>
 
-      <div>
-        <h3 className="text-sm font-medium">Your apps</h3>
+      <div className="flex flex-col gap-2">
+        <h2 className={HEADING}>{texts.account.yourApps}</h2>
         {apps.length === 0 ? (
-          <p className="mt-1 text-sm text-soft">None yet. An admin can give you access.</p>
+          <Empty text={texts.account.noApps} />
         ) : (
-          <ul className="mt-1 list-disc ps-5 text-sm">
+          <ul className="flex flex-col gap-2">
             {apps.map((app) => (
               <li key={app}>
-                <a href={APPS[app].path} className={LINK}>
-                  {APPS[app].name}
+                {/* A plain link, as it is another app. */}
+                <a href={APPS[app].path} className={PANEL_LINK}>
+                  <span className="font-medium">{commonTexts.apps[app]}</span>
+                  {roleIn(user, app) === 'admin' && <Badge tone="quiet">{texts.account.admin}</Badge>}
                 </a>
-                {roleIn(user, app) === 'admin' && <span className="text-soft"> (admin)</span>}
               </li>
             ))}
           </ul>
@@ -57,19 +43,9 @@ export function Home({ user, onSignedOut }: { user: User; onSignedOut: () => voi
 
       {isSystemAdmin(user) && (
         <PageLink to="/admin" className={`${PRIMARY} self-start`}>
-          Manage people
+          {texts.account.managePeople}
         </PageLink>
       )}
-
-      <ErrorText text={error ? "Couldn't sign out. Try again." : null} />
-      <button
-        type="button"
-        onClick={signOut}
-        disabled={busy}
-        className={`${SECONDARY} self-start`}
-      >
-        {busy ? 'Signing out…' : 'Sign out'}
-      </button>
-    </section>
+    </Page>
   );
 }

@@ -1,7 +1,8 @@
-import { CARD, ErrorText, Field, INPUT, LINK, PRIMARY, SuccessText, TITLE } from '@merhavia/ui';
+import { ErrorText, Field, HINT, INPUT, Page, PANEL, PRIMARY, SMALL_BUTTON, SuccessText, type Failure } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
+import { texts } from '../shared/texts';
 import { api, type User } from './api';
-import { CodeField, errorMessage } from './ui';
+import { CodeField, fieldErrors } from './ui';
 
 // Sign-in in two steps: phone number, then the 6-digit code sent by email (docs/DESIGN.md §5).
 
@@ -12,19 +13,20 @@ export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) =>
   const [step, setStep] = useState<Step>({ kind: 'phone' });
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const errors = fieldErrors(failure, [step.kind]);
 
   async function sendCode(event?: FormEvent) {
     event?.preventDefault();
     setBusy(true);
-    setError(null);
+    setFailure(null);
     setNotice(null);
     const result = await api.requestCode(phone);
     setBusy(false);
-    if (!result.ok) return setError(errorMessage(result));
-    if (step.kind === 'code') setNotice('A new code is on its way.');
+    if (!result.ok) return setFailure(result);
+    if (step.kind === 'code') setNotice(texts.code.newSent);
     setCode('');
     setStep({ kind: 'code', maskedEmail: result.data.maskedEmail });
   }
@@ -32,22 +34,21 @@ export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) =>
   async function verify(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFailure(null);
     setNotice(null);
     const result = await api.verifyCode(phone, code);
     setBusy(false);
-    if (!result.ok) return setError(errorMessage(result));
+    if (!result.ok) return setFailure(result);
     onSignedIn(result.data.user);
   }
 
   return (
-    <section className={CARD}>
-      <h2 className={TITLE}>Sign in</h2>
-      {continueTo && <p className="mt-1 text-sm text-soft">to continue to {continueTo}</p>}
+    <Page title={texts.signIn.title}>
+      {continueTo && <p className={HINT}>{texts.signIn.continueTo(continueTo)}</p>}
 
       {step.kind === 'phone' ? (
-        <form onSubmit={sendCode} className="mt-4 flex flex-col gap-3">
-          <Field label="Phone number">
+        <form onSubmit={sendCode} className={`${PANEL} flex flex-col gap-3 p-4`}>
+          <Field label={texts.signIn.phone} error={errors.on('phone')}>
             <input
               type="tel"
               inputMode="tel"
@@ -60,42 +61,39 @@ export function SignIn({ onSignedIn, continueTo }: { onSignedIn: (user: User) =>
               className={INPUT}
             />
           </Field>
-          <ErrorText text={error} />
+          <ErrorText text={errors.rest} />
           <button type="submit" disabled={busy} className={PRIMARY}>
-            {busy ? 'Sending…' : 'Send code'}
+            {busy ? texts.code.sending : texts.code.send}
           </button>
         </form>
       ) : (
-        <form onSubmit={verify} className="mt-4 flex flex-col gap-3">
-          <p className="text-sm">
-            We sent a 6-digit code to <bdi className="font-medium">{step.maskedEmail}</bdi>. If you don't see it,
-            check your spam folder.
-          </p>
-          <CodeField value={code} onChange={setCode} />
-          <ErrorText text={error} />
+        <form onSubmit={verify} className={`${PANEL} flex flex-col gap-3 p-4`}>
+          <p>{texts.code.sentTo(step.maskedEmail)}</p>
+          <CodeField value={code} error={errors.on('code')} onChange={setCode} />
+          <ErrorText text={errors.rest} />
           <SuccessText text={notice} />
           <button type="submit" disabled={busy} className={PRIMARY}>
-            {busy ? 'Checking…' : 'Sign in'}
+            {busy ? texts.code.checking : texts.signIn.submit}
           </button>
-          <div className="flex justify-between text-sm">
-            <button type="button" disabled={busy} onClick={() => sendCode()} className={LINK}>
-              Send a new code
+          <div className="flex flex-wrap justify-between gap-2">
+            <button type="button" disabled={busy} onClick={() => sendCode()} className={SMALL_BUTTON}>
+              {texts.code.sendNew}
             </button>
             <button
               type="button"
               disabled={busy}
               onClick={() => {
                 setStep({ kind: 'phone' });
-                setError(null);
+                setFailure(null);
                 setNotice(null);
               }}
-              className={LINK}
+              className={SMALL_BUTTON}
             >
-              Use a different number
+              {texts.signIn.differentNumber}
             </button>
           </div>
         </form>
       )}
-    </section>
+    </Page>
   );
 }

@@ -1,6 +1,6 @@
 import { APPS } from '@merhavia/auth';
-import { AppHeader, CARD, ErrorText, LINK, Loading, PageLink, PRIMARY, TITLE, usePath } from '@merhavia/ui';
-import { useEffect, useState } from 'react';
+import { AppHeader, LoadStatus, Page, PageLink, PANEL, PRIMARY, SECONDARY, useLoaded, usePath } from '@merhavia/ui';
+import { texts } from '../shared/texts';
 import { api, errorMessage, type Me } from './api';
 import { HOME } from './paths';
 import { SpacePage } from './SpacePage';
@@ -11,69 +11,67 @@ import { CommonTemplates, SpaceTemplates } from './Templates';
 // page asks the Worker who is signed in, and sends people without a session to the hub's sign-in,
 // which brings them back here afterwards.
 
-type State =
-  | { kind: 'loading' }
-  | { kind: 'error'; text: string }
-  | { kind: 'signed-out' }
-  | { kind: 'no-access'; displayName: string }
-  | { kind: 'signed-in'; me: Me };
-
 const HUB = APPS.hub.path;
 
 export function App() {
-  const [state, setState] = useState<State>({ kind: 'loading' });
-
-  useEffect(() => {
-    api.me().then((result) => {
-      if (result.ok) setState({ kind: 'signed-in', me: result.data });
-      else if (result.error === 'signed-out') setState({ kind: 'signed-out' });
-      else if (result.error === 'no-access') setState({ kind: 'no-access', displayName: String(result.details.displayName ?? '') });
-      else setState({ kind: 'error', text: errorMessage(result) });
-    });
-  }, []);
+  const loaded = useLoaded(api.me);
+  const { data: me, failure } = loaded;
+  // Someone signed in without access to Events still gets their name in the header, so they can sign out.
+  const person =
+    me ??
+    (failure?.error === 'no-access' ? { displayName: String(failure.details.displayName ?? ''), isSystemAdmin: false } : null);
 
   return (
     <>
-      <AppHeader title="Events" />
+      <AppHeader app="events" person={person} />
       <main className="p-4">
-        {state.kind === 'loading' && <Loading />}
-        {state.kind === 'error' && <ErrorText text={state.text} />}
-        {state.kind === 'signed-out' && (
-          <section className={`${CARD} flex flex-col gap-3`}>
-            <h2 className={TITLE}>Sign in</h2>
-            <p className="text-sm">
-              You sign in once on the community hub, with your phone number, and it brings you back here.
-            </p>
-            {/* A button, not an automatic redirect: if the cookie ever failed to reach this app,
-                sending people to the hub and back would otherwise loop forever. */}
-            <a
-              href={`${HUB}?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`}
-              className={`${PRIMARY} text-center`}
-            >
-              Sign in
-            </a>
-          </section>
+        {me ? (
+          <CurrentPage me={me} />
+        ) : failure?.error === 'signed-out' ? (
+          <SignIn />
+        ) : failure?.error === 'no-access' ? (
+          <NoAccess displayName={String(failure.details.displayName ?? '')} />
+        ) : (
+          <Page title={null}>
+            <LoadStatus loaded={loaded} message={errorMessage} />
+          </Page>
         )}
-        {state.kind === 'no-access' && (
-          <section className={`${CARD} flex flex-col gap-3`}>
-            <h2 className={TITLE}>
-              Hi, <bdi>{state.displayName}</bdi>
-            </h2>
-            <p className="text-sm">You don't have access to Events yet. Ask an admin to add you.</p>
-            <a href={HUB} className={`${LINK} text-sm`}>
-              Go to the community hub
-            </a>
-          </section>
-        )}
-        {state.kind === 'signed-in' && <Page me={state.me} />}
       </main>
     </>
   );
 }
 
+function SignIn() {
+  return (
+    <Page title={texts.signIn.title}>
+      <div className={`${PANEL} flex flex-col gap-3 p-4`}>
+        <p>{texts.signIn.explanation}</p>
+        {/* A button, not an automatic redirect: if the cookie ever failed to reach this app,
+            sending people to the hub and back would otherwise loop forever. */}
+        <a href={`${HUB}?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`} className={PRIMARY}>
+          {texts.signIn.button}
+        </a>
+      </div>
+    </Page>
+  );
+}
+
+function NoAccess({ displayName }: { displayName: string }) {
+  return (
+    <Page title={texts.noAccess.title(displayName)}>
+      <div className={`${PANEL} flex flex-col gap-3 p-4`}>
+        <p>{texts.noAccess.explanation}</p>
+        <a href={HUB} className={SECONDARY}>
+          {texts.noAccess.toHub}
+        </a>
+      </div>
+    </Page>
+  );
+}
+
 // Pages: /events (the spaces), /events/spaces/<id>, /events/spaces/<id>/templates and
 // /events/templates (the common ones).
-function Page({ me }: { me: Me }) {
+function CurrentPage({ me }: { me: Me }) {
   const path = usePath().slice(HOME.length).replace(/\/$/, '');
   const [, spaceId, spaceTemplates] = /^\/spaces\/(\d+)(\/templates)?$/.exec(path) ?? [];
 
@@ -83,11 +81,10 @@ function Page({ me }: { me: Me }) {
   // Keyed by the id, so going from one space to another starts afresh.
   if (spaceId) return <SpacePage key={spaceId} id={Number(spaceId)} me={me} />;
   return (
-    <section className={CARD}>
-      <p className="text-sm">There's no page here.</p>
-      <PageLink to={HOME} className={`${LINK} mt-3 inline-block text-sm`}>
-        Go to Events
+    <Page title={texts.notFound.title}>
+      <PageLink to={HOME} className={`${SECONDARY} self-start`}>
+        {texts.notFound.toEvents}
       </PageLink>
-    </section>
+    </Page>
   );
 }

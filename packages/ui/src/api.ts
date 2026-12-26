@@ -1,3 +1,5 @@
+import { commonTexts } from './texts';
+
 /**
  * An API answer: the JSON body on success, otherwise the error code the Worker sent. `details` is that
  * whole error body, for the few errors that say more than their code.
@@ -24,13 +26,24 @@ export function apiCaller(base: string) {
   };
 }
 
-// The failures that any app's pages can meet.
-const COMMON_MESSAGES: Record<string, string> = {
-  'signed-out': 'You were signed out. Reload the page and sign in again.',
-  network: "Can't reach the server. Check your connection and try again.",
-};
-
 /** What to tell people when a call fails. `messages` holds the app's own texts, by error code. */
 export function failureText({ error }: Failure, messages: Record<string, string>): string {
-  return messages[error] ?? COMMON_MESSAGES[error] ?? 'Something went wrong. Try again.';
+  return messages[error] ?? commonTexts.errors[error] ?? commonTexts.unknownError;
+}
+
+/**
+ * Where a form shows what went wrong: `on(field)` is the text for one field, and `rest` is what isn't about any
+ * of them. `fields` says which field each error code is about, and `text` writes the message. A form that shows
+ * only some of those fields lists them in `shown`, so that an error about another one goes to `rest`.
+ */
+export function formErrors<F extends string>(
+  failure: Failure | null,
+  fields: Record<string, F>,
+  text: (failure: Failure) => string,
+  shown: readonly F[] = Object.values(fields),
+): { on: (field: F) => string | null; rest: string | null } {
+  if (failure === null) return { on: () => null, rest: null };
+  const about = shown.find((field) => field === fields[failure.error]);
+  const message = text(failure);
+  return { on: (field) => (field === about ? message : null), rest: about === undefined ? message : null };
 }

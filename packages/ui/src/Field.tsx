@@ -1,11 +1,72 @@
-import type { ReactNode } from 'react';
+import { cloneElement, useId, type ReactElement } from 'react';
+import { ErrorText } from './messages';
+import { HINT, SMALL_BUTTON } from './styles';
+import { commonTexts } from './texts';
 
-/** A form field under its label. */
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+const LABEL = 'text-sm font-medium';
+
+type ControlProps = { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean };
+
+type FieldProps = {
+  label: string;
+  /** Help that stays under the field. */
+  hint?: string;
+  /** What is wrong with what was typed. */
+  error?: string | null;
+  /** The input or select itself. */
+  children: ReactElement<ControlProps>;
+};
+
+/** A form field with its label, hint and error, tied together for screen readers. */
+export function Field({ label, hint, error, children }: FieldProps) {
+  const id = useId();
+  const describedBy = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(' ');
   return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      {label}
-      {children}
-    </label>
+    <div className="flex min-w-0 flex-col gap-1">
+      <label htmlFor={id} className={LABEL}>
+        {label}
+      </label>
+      {cloneElement(children, { id, 'aria-describedby': describedBy || undefined, 'aria-invalid': error ? true : undefined })}
+      {hint && (
+        <p id={`${id}-hint`} className={HINT}>
+          {hint}
+        </p>
+      )}
+      {error && (
+        <div id={`${id}-error`}>
+          <ErrorText text={error} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+type NumberFieldProps = { label: string; value: number; min?: number; max: number; onChange: (value: number) => void };
+
+/** A small whole number, set with a minus and a plus: how many adults, or how many grills. */
+export function NumberField({ label, value, min = 0, max, onChange }: NumberFieldProps) {
+  const id = useId();
+  const step = (by: number, name: string, sign: string) => (
+    <button
+      type="button"
+      aria-label={name}
+      disabled={value + by < min || value + by > max}
+      onClick={() => onChange(value + by)}
+      className={`${SMALL_BUTTON} min-w-11 text-lg`}
+    >
+      {sign}
+    </button>
+  );
+  return (
+    <div role="group" aria-labelledby={id} className="flex flex-col gap-1">
+      <span id={id} className={LABEL}>
+        {label}
+      </span>
+      <div className="flex items-center gap-2">
+        {step(-1, commonTexts.oneLess, '−')}
+        <output className="min-w-10 text-center text-lg tabular-nums">{value}</output>
+        {step(1, commonTexts.oneMore, '+')}
+      </div>
+    </div>
   );
 }

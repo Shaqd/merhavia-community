@@ -17,7 +17,7 @@ export function parseSettings(type: EventType, input: unknown): Result<Settings>
   if (price === null) return { ok: false, error: 'invalid-price' };
 
   const extras: Record<string, number> = {};
-  for (const key of Object.keys(EVENT_TYPES[type].extras)) {
+  for (const key of EVENT_TYPES[type].extras) {
     const value = isRecord(input.extras) ? input.extras[key] : undefined;
     if (!isWholeNumber(value, 0, MAX_EXTRA)) return { ok: false, error: 'invalid-settings' };
     extras[key] = value;

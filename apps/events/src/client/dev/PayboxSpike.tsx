@@ -1,5 +1,5 @@
 import { openSpreadsheet, PayboxFileError, type PayboxFileErrorCode, type Spreadsheet } from '@merhavia/paybox';
-import { AppHeader, ErrorText, INPUT, PRIMARY } from '@merhavia/ui';
+import { AppHeader, ErrorText, Field, HINT, INPUT, Page, PRIMARY } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
 
 // Dev-only page for the M0 spike: open a Paybox export in the browser and show what it holds.
@@ -45,23 +45,23 @@ export function PayboxSpike() {
 
   return (
     <>
-      <AppHeader title="Test: open a Paybox export" />
-      <main className="mx-auto max-w-5xl space-y-4 p-4">
-        <p className="text-sm text-soft">The file and its password stay in this browser. Nothing is sent to the server.</p>
-        <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Export file
-            <input name="file" type="file" accept=".xlsx" required />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Password
-            <input name="password" type="password" autoComplete="off" className={INPUT} />
-          </label>
-          <button type="submit" disabled={busy} className={PRIMARY}>
-            {busy ? 'Opening…' : 'Open'}
-          </button>
-        </form>
-        {result && ('error' in result ? <ErrorText text={result.error} /> : <Sheet {...result} />)}
+      <AppHeader app="events" person={null} />
+      <main className="p-4">
+        <Page title="Test: open a Paybox export" wide>
+          <p className={HINT}>The file and its password stay in this browser. Nothing is sent to the server.</p>
+          <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
+            <Field label="Export file">
+              <input name="file" type="file" accept=".xlsx" required className={INPUT} />
+            </Field>
+            <Field label="Password">
+              <input name="password" type="password" autoComplete="off" className={INPUT} />
+            </Field>
+            <button type="submit" disabled={busy} className={PRIMARY}>
+              {busy ? 'Opening…' : 'Open'}
+            </button>
+          </form>
+          {result && ('error' in result ? <ErrorText text={result.error} /> : <Sheet {...result} />)}
+        </Page>
       </main>
     </>
   );

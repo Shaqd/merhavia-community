@@ -1,4 +1,5 @@
 import { hashToken, isoSeconds, newSessionToken, normalizePhone, SESSION_MAX_AGE_SECONDS } from '@merhavia/auth';
+import { texts } from '../../shared/texts';
 import { maskEmail } from '../email-address';
 import type { Mailer } from '../mail';
 import { codeHash, randomCode, sameHash } from './codes';
@@ -144,16 +145,8 @@ export async function openSession(db: D1Database, userId: number, now: Date): Pr
 }
 
 function codeEmail(purpose: CodePurpose, code: string): { subject: string; text: string } {
-  const footer = `It expires in ${CODE_TTL_MINUTES} minutes. If you didn't ask for it, ignore this email.`;
-  return purpose === 'sign_in'
-    ? {
-        subject: `Your sign-in code: ${code}`,
-        text: `Your Merhavia Community sign-in code is ${code}.\n\n${footer}`,
-      }
-    : {
-        subject: `Your code to confirm your email: ${code}`,
-        text: `Your Merhavia Community code is ${code}. Enter it to confirm this email address; your sign-in codes will come here.\n\n${footer}`,
-      };
+  const write = purpose === 'sign_in' ? texts.emails.signInCode : texts.emails.confirmEmailCode;
+  return write(code, CODE_TTL_MINUTES);
 }
 
 function minutesFrom(date: Date, minutes: number): Date {

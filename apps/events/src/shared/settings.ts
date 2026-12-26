@@ -3,16 +3,13 @@
 
 export type EventType = 'shared_bbq' | 'byo_bbq';
 
-/** A type's extras are the settings that only it has: each is a whole number, listed here with its label. */
-type EventTypeDefinition = { name: string; about: string; extras: Record<string, string> };
+/** The settings that only some types have. Each is a whole number. */
+export type Extra = 'grills';
 
-export const EVENT_TYPES: Record<EventType, EventTypeDefinition> = {
-  shared_bbq: { name: 'Shared BBQ', about: 'The organizers buy the food for everyone.', extras: {} },
-  byo_bbq: {
-    name: 'Bring-your-own BBQ',
-    about: 'Each family brings its own food.',
-    extras: { grills: 'Grills the organizers supply' },
-  },
+/** A type's extras are the settings that only it has. Their names and labels are in texts.ts. */
+export const EVENT_TYPES: Record<EventType, { extras: readonly Extra[] }> = {
+  shared_bbq: { extras: [] },
+  byo_bbq: { extras: ['grills'] },
 };
 
 export function isEventType(value: unknown): value is EventType {

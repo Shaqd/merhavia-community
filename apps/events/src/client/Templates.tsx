@@ -1,9 +1,26 @@
-import { BackLink, Badge, ErrorText, Field, INPUT, LINK, Loading, PANEL, SECONDARY, TITLE } from '@merhavia/ui';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  Badge,
+  commonTexts,
+  DoneMessage,
+  Empty,
+  ErrorText,
+  Field,
+  HINT,
+  INPUT,
+  LoadStatus,
+  Page,
+  PANEL,
+  SECONDARY,
+  SMALL_BUTTON,
+  useLoaded,
+  type Done,
+} from '@merhavia/ui';
+import { isolated } from '@merhavia/ui/format';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { EVENT_TYPES, type EventType } from '../shared/settings';
-import { api, errorMessage, type Space, type Template } from './api';
+import { texts } from '../shared/texts';
+import { api, errorMessage, type Template } from './api';
 import { HOME, spacePath } from './paths';
-import { priceText } from './price';
 import { TemplateForm } from './TemplateForm';
 
 // The templates that events start from (docs/DESIGN.md §6): the common ones, which system admins edit,
@@ -12,89 +29,81 @@ import { TemplateForm } from './TemplateForm';
 /** What the form is open on, if it is: a template, or null for a new common one of this type. */
 type Open = { type: EventType; template: Template | null } | null;
 
-export function CommonTemplates() {
-  const [templates, setTemplates] = useState<Template[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState<Open>(null);
+/** A change to the list as it is when the change is made, which an undo may do long after it was offered. */
+type Change = (templates: Template[]) => Template[];
 
-  useEffect(() => {
-    api.commonTemplates().then((result) => {
-      if (result.ok) setTemplates(result.data.templates);
-      else setError(errorMessage(result));
-    });
-  }, []);
+export function CommonTemplates() {
+  const loaded = useLoaded(api.commonTemplates);
+  const [open, setOpen] = useState<Open>(null);
+  const templates = loaded.data?.templates;
 
   return (
-    <section className="mx-auto mt-6 max-w-3xl">
-      <BackLink to={HOME}>Events</BackLink>
-      <h2 className={`${TITLE} mt-2`}>Common templates</h2>
-      <p className="mt-1 text-sm text-soft">
-        Starting points for new events. Each space copies the ones it needs, and changing one here doesn't change those
-        copies. Only system admins see this page.
-      </p>
-      <ErrorText text={error} />
-      {templates === null && !error && <Loading className="mt-4" />}
+    <Page title={texts.templates.commonTitle} back={{ to: HOME, label: commonTexts.apps.events }}>
+      <p className={HINT}>{texts.templates.commonAbout}</p>
+      <LoadStatus loaded={loaded} message={errorMessage} />
       {templates && (
         <>
-          <TemplateList templates={templates} open={open} onOpen={setOpen} onChange={setTemplates} />
-          <Picker label="New template of type" button="Start" onPick={async (type) => setOpen({ type: type as EventType, template: null })}>
-            {Object.entries(EVENT_TYPES).map(([type, { name }]) => (
+          <TemplateList
+            templates={templates}
+            open={open}
+            onOpen={setOpen}
+            onChange={(change) => loaded.setData((data) => data && { templates: change(data.templates) })}
+          />
+          <Picker
+            label={texts.templates.newOfType}
+            button={texts.templates.start}
+            onPick={async (type) => setOpen({ type: type as EventType, template: null })}
+          >
+            {(Object.keys(EVENT_TYPES) as EventType[]).map((type) => (
               <option key={type} value={type}>
-                {name}
+                {texts.eventTypes[type].name}
               </option>
             ))}
           </Picker>
         </>
       )}
-    </section>
+    </Page>
   );
 }
 
 export function SpaceTemplates({ spaceId }: { spaceId: number }) {
-  const [space, setSpace] = useState<Space | null>(null);
-  const [templates, setTemplates] = useState<Template[] | null>(null);
-  const [common, setCommon] = useState<Template[]>([]);
+  const loaded = useLoaded(() => api.spaceTemplates(spaceId));
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<Open>(null);
+  const space = loaded.data?.space;
 
-  useEffect(() => {
-    api.spaceTemplates(spaceId).then((result) => {
-      if (!result.ok) return setError(errorMessage(result));
-      setSpace(result.data.space);
-      setTemplates(result.data.templates);
-      setCommon(result.data.common);
-    });
-  }, [spaceId]);
+  function change(update: Change) {
+    loaded.setData((data) => data && { ...data, templates: update(data.templates) });
+  }
 
   async function copy(from: string) {
     setError(null);
     const result = await api.copyTemplate(spaceId, Number(from));
     if (!result.ok) return setError(errorMessage(result));
     const { template } = result.data;
-    setTemplates((list) => [...(list ?? []), template]);
+    change((list) => [...list, template]);
     setOpen({ type: template.type, template });
   }
 
-  const own = (templates ?? []).filter((t) => !t.hidden);
+  const own = (loaded.data?.templates ?? []).filter((t) => !t.hidden);
   return (
-    <section className="mx-auto mt-6 max-w-3xl">
-      <BackLink to={spacePath(spaceId)}>{space ? <bdi>{space.name}</bdi> : 'The space'}</BackLink>
-      <h2 className={`${TITLE} mt-2`}>Templates</h2>
-      <p className="mt-1 text-sm text-soft">
-        An event starts as a copy of one of these. Changing a template doesn't change events made from it.
-      </p>
-      <ErrorText text={error} />
-      {templates === null && !error && <Loading className="mt-4" />}
-      {templates && (
+    <Page
+      title={texts.templates.title}
+      back={{ to: spacePath(spaceId), label: space ? isolated(space.name) : texts.templates.backToSpace }}
+    >
+      <p className={HINT}>{texts.templates.about}</p>
+      <LoadStatus loaded={loaded} message={errorMessage} />
+      {loaded.data && (
         <>
-          <TemplateList templates={templates} open={open} onOpen={setOpen} onChange={setTemplates} />
-          <Picker label="Add a copy of" button="Copy" onPick={copy}>
-            <optgroup label="Common templates">{common.map(templateOption)}</optgroup>
-            {own.length > 0 && <optgroup label="This space's templates">{own.map(templateOption)}</optgroup>}
+          <TemplateList templates={loaded.data.templates} open={open} onOpen={setOpen} onChange={change} />
+          <ErrorText text={error} />
+          <Picker label={texts.templates.addCopy} button={texts.templates.copy} onPick={copy}>
+            <optgroup label={texts.templates.commonGroup}>{loaded.data.common.map(templateOption)}</optgroup>
+            {own.length > 0 && <optgroup label={texts.templates.ownGroup}>{own.map(templateOption)}</optgroup>}
           </Picker>
         </>
       )}
-    </section>
+    </Page>
   );
 }
 
@@ -108,15 +117,41 @@ type TemplateListProps = {
   templates: Template[];
   open: Open;
   onOpen: (open: Open) => void;
-  onChange: (templates: Template[]) => void;
+  onChange: (change: Change) => void;
 };
 
 /** The form, when it is open, above the templates; hidden ones come last. */
 function TemplateList({ templates, open, onOpen, onChange }: TemplateListProps) {
+  const [done, setDone] = useState<Done | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  function put(template: Template) {
+    onChange((list) =>
+      list.some((t) => t.id === template.id) ? list.map((t) => (t.id === template.id ? template : t)) : [...list, template],
+    );
+  }
+
   function saved(template: Template) {
-    const isNew = templates.every((t) => t.id !== template.id);
-    onChange(isNew ? [...templates, template] : templates.map((t) => (t.id === template.id ? template : t)));
+    put(template);
     onOpen(null);
+  }
+
+  function showDone(template: Template, undo?: () => void) {
+    setDone({ text: texts.templates.visibilityChanged(template.name, template.hidden), undo });
+  }
+
+  function visibilityChanged(template: Template) {
+    setError(null);
+    saved(template);
+    showDone(template, () => undoVisibility(template));
+  }
+
+  async function undoVisibility(template: Template) {
+    setError(null);
+    const result = await api.updateTemplate(template.id, { hidden: !template.hidden });
+    if (!result.ok) return setError(errorMessage(result));
+    put(result.data.template);
+    showDone(result.data.template);
   }
 
   const shown = [...templates.filter((t) => !t.hidden), ...templates.filter((t) => t.hidden)];
@@ -126,41 +161,44 @@ function TemplateList({ templates, open, onOpen, onChange }: TemplateListProps) 
         <TemplateForm
           // Keyed, so opening another template starts the form afresh.
           key={open.template?.id ?? open.type}
-          {...open}
+          type={open.type}
+          // The one in the list, which an undo may have changed since the form opened.
+          template={templates.find((t) => t.id === open.template?.id) ?? open.template}
           onSaved={saved}
+          onVisibilityChanged={visibilityChanged}
           onClose={() => onOpen(null)}
         />
       )}
+      <ErrorText text={error} />
       {shown.length === 0 ? (
-        <p className="mt-4 text-sm text-soft">No templates yet. Add the first one below.</p>
+        <Empty text={texts.templates.none} />
       ) : (
-        <ul className={`${PANEL} mt-4 text-sm`}>
+        <ul className={PANEL}>
           {shown.map((template) => (
             <li
               key={template.id}
               className={`flex items-center gap-3 border-b border-faint px-4 py-3 last:border-0 ${template.hidden ? 'text-soft' : ''}`}
             >
-              <div>
-                <div className="flex items-center gap-2">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
                   <bdi className="font-medium">{template.name}</bdi>
-                  {template.hidden && <Badge tone="quiet">hidden</Badge>}
+                  {template.hidden && <Badge tone="quiet">{texts.templates.hidden}</Badge>}
                 </div>
-                <p className="mt-0.5 text-soft">
-                  {EVENT_TYPES[template.type].name} · {priceText(template.settings.price)}
-                </p>
+                <p className={HINT}>{texts.templates.summary(template.type, template.settings.price)}</p>
               </div>
               <button
                 type="button"
                 onClick={() => onOpen({ type: template.type, template })}
-                aria-label={`Edit: ${template.name}`}
-                className={`${LINK} ms-auto`}
+                aria-label={texts.templates.editFor(template.name)}
+                className={`${SMALL_BUTTON} ms-auto`}
               >
-                Edit
+                {texts.templates.edit}
               </button>
             </li>
           ))}
         </ul>
       )}
+      <DoneMessage done={done} onClose={() => setDone(null)} />
     </>
   );
 }
@@ -180,15 +218,15 @@ function Picker({ label, button, onPick, children }: PickerProps) {
   }
 
   return (
-    <form onSubmit={pick} className="mt-6 flex flex-wrap items-end gap-2">
+    <form onSubmit={pick} className={`${PANEL} flex flex-wrap items-end gap-2 p-4`}>
       <div className="min-w-0">
         <Field label={label}>
-          <select name="picked" required className={`${INPUT} max-w-full bg-panel`}>
+          <select name="picked" required className={`${INPUT} max-w-full`}>
             {children}
           </select>
         </Field>
       </div>
-      <button type="submit" disabled={busy} className={`${SECONDARY} bg-panel py-2.5`}>
+      <button type="submit" disabled={busy} className={SECONDARY}>
         {button}
       </button>
     </form>

@@ -5,7 +5,7 @@ const HUB = 'https://merhavia.tomoni.co.il';
 
 it('follows ?next= to a page of another app', () => {
   for (const path of ['/events', '/events/3?tab=list#top']) {
-    expect(nextPage(`?next=${encodeURIComponent(path)}`, HUB)).toEqual({ path, appName: 'Events' });
+    expect(nextPage(`?next=${encodeURIComponent(path)}`, HUB)).toEqual({ path, app: 'events' });
   }
 });
 

@@ -1,6 +1,7 @@
-import { APPS, MAX_NAME_LENGTH, type Role } from '@merhavia/auth';
+import { APPS, type Role } from '@merhavia/auth';
 import { apiCaller, failureText, type Failure } from '@merhavia/ui';
 import type { EventType, Settings } from '../shared/settings';
+import { texts } from '../shared/texts';
 
 // Calls to the Events app's own API.
 
@@ -52,14 +53,4 @@ export const api = {
   copyTemplate: (spaceId: number, from: number) => call<{ template: Template }>('POST', `/spaces/${spaceId}/templates`, { from }),
 };
 
-// What to tell people for each error code the API answers with.
-const MESSAGES: Record<string, string> = {
-  'invalid-name': `Enter a name, up to ${MAX_NAME_LENGTH} characters.`,
-  'invalid-title': `Enter an event title, up to ${MAX_NAME_LENGTH} characters.`,
-  'invalid-price': 'Check the price: use Free if there is nothing to pay.',
-  'not-found': "This doesn't exist, or you don't have access to it.",
-  forbidden: "You're not allowed to do this. Reload the page.",
-  'no-access': 'You no longer have access to Events. Ask an admin to add you.',
-};
-
-export const errorMessage = (failure: Failure) => failureText(failure, MESSAGES);
+export const errorMessage = (failure: Failure) => failureText(failure, texts.errors);

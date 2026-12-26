@@ -1,23 +1,29 @@
-import { APPS, isAppId, isSystemAdmin, type Role } from '@merhavia/auth';
+import { isAppId, isSystemAdmin, type Role } from '@merhavia/auth';
 import {
-  BackLink,
   Badge,
   byHebrewName,
+  commonTexts,
+  DoneMessage,
   ErrorText,
   Field,
   HEADING,
+  HINT,
   INPUT,
-  LINK,
-  Loading,
+  LoadStatus,
+  Page,
   PANEL,
   PRIMARY,
   SECONDARY,
+  SMALL_BUTTON,
   SUCCESS_PANEL,
-  TITLE,
+  useLoaded,
+  type Done,
+  type Failure,
 } from '@merhavia/ui';
 import { useEffect, useState, type FormEvent } from 'react';
+import { texts } from '../shared/texts';
 import { api, type BackupInfo, type NewLink, type Person, type User } from './api';
-import { errorMessage, formatPhone } from './ui';
+import { errorMessage, fieldErrors, formatPhone } from './ui';
 
 // System admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
 // WhatsApp, edit their name, phone and app access, disable them, or make a one-time sign-in link.
@@ -27,38 +33,55 @@ type Panel = { kind: 'none' } | { kind: 'new' } | { kind: 'edit'; id: number };
 type ShownLink = { person: Person; link: NewLink };
 
 export function People({ me }: { me: User }) {
-  const [people, setPeople] = useState<Person[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const loaded = useLoaded(api.people);
+  const people = loaded.data?.people ?? null;
   const [panel, setPanel] = useState<Panel>({ kind: 'none' });
   const [shownLink, setShownLink] = useState<ShownLink | null>(null);
-
-  useEffect(() => {
-    api.people().then((result) => {
-      if (result.ok) setPeople(result.data.people);
-      else setLoadError(errorMessage(result));
-    });
-  }, []);
+  const [done, setDone] = useState<Done | null>(null);
+  const [undoFailure, setUndoFailure] = useState<Failure | null>(null);
 
   function saved(person: Person) {
-    setPeople((list) => [...(list ?? []).filter((p) => p.id !== person.id), person]);
+    loaded.setData((data) => ({ people: [...(data?.people ?? []).filter((p) => p.id !== person.id), person] }));
   }
 
   function open(next: Panel) {
     setPanel(next);
     setShownLink(null);
+    setUndoFailure(null);
+  }
+
+  /** Disabling and enabling don't ask first: they are done at once, and can be undone. */
+  function disabledChanged(person: Person, isUndo = false) {
+    const isDisabled = person.status === 'disabled';
+    setUndoFailure(null);
+    // Disabling someone ends the links they were sent.
+    if (isDisabled) setShownLink((shown) => (shown?.person.id === person.id ? null : shown));
+    setDone({
+      text: isDisabled ? texts.people.disabled(person.displayName) : texts.people.enabled(person.displayName),
+      undo: isUndo ? undefined : () => undo(person),
+    });
+  }
+
+  async function undo(person: Person) {
+    const result = await api.updatePerson(person.id, { disabled: person.status !== 'disabled' });
+    if (!result.ok) return setUndoFailure(result);
+    saved(result.data.person);
+    disabledChanged(result.data.person, true);
   }
 
   const editing = panel.kind === 'edit' ? people?.find((p) => p.id === panel.id) : undefined;
 
   return (
-    <section className="mx-auto mt-6 max-w-5xl">
-      <BackLink to="/">Home</BackLink>
-      <div className="mt-2 flex items-center justify-between">
-        <h2 className={TITLE}>People</h2>
+    <Page
+      title={texts.people.title}
+      back={{ to: '/', label: texts.people.back }}
+      action={
         <button type="button" onClick={() => open({ kind: 'new' })} className={PRIMARY}>
-          Add person
+          {texts.people.add}
         </button>
-      </div>
+      }
+      wide
+    >
       <BackupStatus />
 
       {panel.kind !== 'none' && (
@@ -71,20 +94,21 @@ export function People({ me }: { me: User }) {
             setPanel({ kind: 'edit', id: person.id });
             setShownLink(link ? { person, link } : null);
           }}
+          onDisabledChange={disabledChanged}
           onLink={(person, link) => setShownLink({ person, link })}
           onClose={() => open({ kind: 'none' })}
         />
       )}
-      {shownLink && <LinkBox {...shownLink} />}
+      {shownLink && <LinkBox key={shownLink.link.token} {...shownLink} />}
 
-      <ErrorText text={loadError} className="mt-4" />
-      {people === null && !loadError && <Loading className="mt-4" />}
+      <ErrorText text={undoFailure && errorMessage(undoFailure)} />
+      <LoadStatus loaded={loaded} message={errorMessage} />
       {people !== null && (
-        <div className={`${PANEL} mt-4 overflow-x-auto`}>
+        <div className={`${PANEL} overflow-x-auto`}>
           <table className="w-full text-start text-sm">
             <thead className="border-b border-line bg-ground text-soft">
               <tr>
-                {['Name', 'Phone', 'Email', 'Status', 'Access', ''].map((heading) => (
+                {[...Object.values(texts.people.columns), ''].map((heading) => (
                   <th key={heading} className="px-3 py-2 text-start font-medium">
                     {heading}
                   </th>
@@ -108,8 +132,8 @@ export function People({ me }: { me: User }) {
                     </td>
                     <td className="px-3 py-2">{accessText(person)}</td>
                     <td className="px-3 py-2 text-end">
-                      <button type="button" onClick={() => open({ kind: 'edit', id: person.id })} className={LINK}>
-                        Edit
+                      <button type="button" onClick={() => open({ kind: 'edit', id: person.id })} className={SMALL_BUTTON}>
+                        {texts.people.edit}
                       </button>
                     </td>
                   </tr>
@@ -118,7 +142,8 @@ export function People({ me }: { me: User }) {
           </table>
         </div>
       )}
-    </section>
+      <DoneMessage done={done} onClose={() => setDone(null)} />
+    </Page>
   );
 }
 
@@ -126,12 +151,14 @@ function PersonForm({
   person,
   me,
   onSaved,
+  onDisabledChange,
   onLink,
   onClose,
 }: {
   person: Person | null;
   me: User;
   onSaved: (person: Person, link?: NewLink) => void;
+  onDisabledChange: (person: Person) => void;
   onLink: (person: Person, link: NewLink) => void;
   onClose: () => void;
 }) {
@@ -140,57 +167,61 @@ function PersonForm({
   const [eventsRole, setEventsRole] = useState<Role | ''>(roleOf(person, 'events') ?? '');
   const [systemAdmin, setSystemAdmin] = useState(person !== null && isSystemAdmin(person));
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(null);
+  const errors = fieldErrors(failure, ['name', 'phone', 'role']);
   const isMe = person?.id === me.id;
 
   async function save(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setError(null);
+    setFailure(null);
     const changes = { displayName, phone, roles: { events: eventsRole || null, hub: systemAdmin ? ('admin' as const) : null } };
     if (person === null) {
       const result = await api.createPerson(changes);
       setBusy(false);
-      return result.ok ? onSaved(result.data.person, result.data.link) : setError(errorMessage(result));
+      return result.ok ? onSaved(result.data.person, result.data.link) : setFailure(result);
     }
     const result = await api.updatePerson(person.id, changes);
     setBusy(false);
     if (result.ok) onSaved(result.data.person);
-    else setError(errorMessage(result));
+    else setFailure(result);
   }
 
   async function setDisabled(disabled: boolean) {
     if (person === null) return;
     setBusy(true);
-    setError(null);
+    setFailure(null);
     const result = await api.updatePerson(person.id, { disabled });
     setBusy(false);
-    if (result.ok) onSaved(result.data.person);
-    else setError(errorMessage(result));
+    if (!result.ok) return setFailure(result);
+    onSaved(result.data.person);
+    onDisabledChange(result.data.person);
   }
 
   async function makeLink() {
     if (person === null) return;
     setBusy(true);
-    setError(null);
+    setFailure(null);
     const result = await api.createLink(person.id);
     setBusy(false);
     if (result.ok) onLink(person, result.data.link);
-    else setError(errorMessage(result));
+    else setFailure(result);
   }
 
+  const saveLabel = person === null ? texts.personForm.addAndInvite : texts.personForm.save;
+
   return (
-    <form onSubmit={save} className={`${PANEL} mt-4 flex flex-col gap-4 p-4`}>
-      <div className="flex items-center justify-between">
-        <h3 className={HEADING}>{person === null ? 'Add a person' : <bdi>{person.displayName}</bdi>}</h3>
+    <form onSubmit={save} className={`${PANEL} flex flex-col gap-4 p-4`}>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={HEADING}>{person === null ? texts.personForm.addTitle : <bdi>{person.displayName}</bdi>}</h2>
         {person && <StatusBadge status={person.status} />}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Name">
+        <Field label={texts.personForm.name} error={errors.on('name')}>
           <input required dir="auto" value={displayName} onChange={(e) => setDisplayName(e.target.value)} className={INPUT} />
         </Field>
-        <Field label="Phone number">
+        <Field label={texts.personForm.phone} error={errors.on('phone')}>
           <input
             type="tel"
             required
@@ -201,7 +232,7 @@ function PersonForm({
             className={INPUT}
           />
         </Field>
-        <Field label={APPS.events.name}>
+        <Field label={commonTexts.apps.events} error={errors.on('role')}>
           {/* A system admin is an admin here too. The role they were given is kept, in case they stop being one. */}
           <select
             value={systemAdmin ? 'admin' : eventsRole}
@@ -209,43 +240,38 @@ function PersonForm({
             onChange={(e) => setEventsRole(e.target.value as Role | '')}
             className={INPUT}
           >
-            <option value="">No access</option>
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
+            <option value="">{texts.personForm.noAccess}</option>
+            <option value="member">{texts.personForm.member}</option>
+            <option value="admin">{texts.personForm.admin}</option>
           </select>
         </Field>
-        <label className="flex items-center gap-2 self-end py-2 text-sm font-medium">
+        <label className="flex min-h-11 items-center gap-2 self-end font-medium">
           <input type="checkbox" checked={systemAdmin} disabled={isMe} onChange={(e) => setSystemAdmin(e.target.checked)} />
-          System admin: can do everything, in every app
-          {isMe && <span className="font-normal text-soft">(not for yourself)</span>}
+          {texts.personForm.systemAdmin}
+          {isMe && <span className={`${HINT} font-normal`}>{texts.personForm.notForYourself}</span>}
         </label>
       </div>
 
-      <ErrorText text={error} />
+      <ErrorText text={errors.rest} />
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className={PRIMARY}>
-          {busy ? 'Saving…' : person === null ? 'Add and make invite link' : 'Save'}
+          {busy ? texts.personForm.saving : saveLabel}
         </button>
         {person && person.status !== 'disabled' && (
           <button type="button" disabled={busy} onClick={makeLink} className={SECONDARY}>
-            {person.status === 'invited' ? 'New invite link' : 'One-time sign-in link'}
+            {person.status === 'invited' ? texts.personForm.newInviteLink : texts.personForm.signInLink}
           </button>
         )}
         {person && !isMe && (
           <button type="button" disabled={busy} onClick={() => setDisabled(person.status !== 'disabled')} className={SECONDARY}>
-            {person.status === 'disabled' ? 'Enable' : 'Disable'}
+            {person.status === 'disabled' ? texts.personForm.enable : texts.personForm.disable}
           </button>
         )}
         <button type="button" onClick={onClose} className={`${SECONDARY} ms-auto`}>
-          Close
+          {texts.personForm.close}
         </button>
       </div>
-      {person?.status === 'active' && (
-        <p className="text-xs text-soft">
-          A one-time sign-in link is for when email isn't working. Anyone with it can sign in as this person once,
-          within 24 hours.
-        </p>
-      )}
+      {person?.status === 'active' && <p className={HINT}>{texts.personForm.signInLinkHint}</p>}
     </form>
   );
 }
@@ -254,27 +280,24 @@ function PersonForm({
 function LinkBox({ person, link }: ShownLink) {
   const [copied, setCopied] = useState(false);
   const url = `${location.origin}/link#${link.token}`;
-  const until = new Date(link.expiresAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
   const invite = link.purpose === 'invite';
+  const about = invite ? texts.linkBox.invite : texts.linkBox.signIn;
   const message = invite
-    ? `Hi ${person.displayName}, here is your link to join Merhavia Community: ${url}`
-    : `Hi ${person.displayName}, here is a link to sign in to Merhavia Community. It works once, until ${until}: ${url}`;
+    ? texts.whatsapp.invite(person.displayName, url)
+    : texts.whatsapp.signIn(person.displayName, link.expiresAt, url);
   const whatsapp = `https://wa.me/${person.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
 
   return (
-    <div className={`${SUCCESS_PANEL} mt-4 p-4 text-sm`}>
-      <p>
-        {invite ? 'Invite link' : 'One-time sign-in link'} for <bdi className="font-medium">{person.displayName}</bdi>,
-        valid until {until}. Send it only to them.
-      </p>
-      <div className="mt-2 flex flex-wrap gap-2">
+    <div className={`${SUCCESS_PANEL} flex flex-col gap-2 p-4`}>
+      <p>{about(person.displayName, link.expiresAt)}</p>
+      <div className="flex flex-wrap gap-2">
         <input
           readOnly
-          aria-label="Link"
+          aria-label={texts.linkBox.label}
           dir="ltr"
           value={url}
           onFocus={(e) => e.target.select()}
-          className={`${INPUT} min-w-0 flex-1 bg-panel text-sm`}
+          className={`${INPUT} flex-1 basis-60`}
         />
         <button
           type="button"
@@ -282,10 +305,10 @@ function LinkBox({ person, link }: ShownLink) {
           onClick={() => navigator.clipboard.writeText(url).then(() => setCopied(true), () => setCopied(false))}
           className={SECONDARY}
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? texts.linkBox.copied : texts.linkBox.copy}
         </button>
-        <a href={whatsapp} target="_blank" rel="noreferrer" className={`${PRIMARY} text-sm`}>
-          Send on WhatsApp
+        <a href={whatsapp} target="_blank" rel="noreferrer" className={PRIMARY}>
+          {texts.linkBox.whatsapp}
         </a>
       </div>
     </div>
@@ -294,7 +317,7 @@ function LinkBox({ person, link }: ShownLink) {
 
 function StatusBadge({ status }: { status: Person['status'] }) {
   const tone = { active: 'good', invited: 'waiting', disabled: 'quiet' } as const;
-  return <Badge tone={tone[status]}>{status}</Badge>;
+  return <Badge tone={tone[status]}>{texts.people.status[status]}</Badge>;
 }
 
 function roleOf(person: Person | null, app: string): Role | null {
@@ -302,8 +325,8 @@ function roleOf(person: Person | null, app: string): Role | null {
 }
 
 function accessText(person: Person): string {
-  if (isSystemAdmin(person)) return 'System admin';
-  const parts = person.memberships.map((m) => `${isAppId(m.app) ? APPS[m.app].name : m.app} ${m.role}`);
+  if (isSystemAdmin(person)) return texts.people.systemAdmin;
+  const parts = person.memberships.map((m) => texts.people.access(isAppId(m.app) ? commonTexts.apps[m.app] : m.app, m.role));
   return parts.length > 0 ? parts.join(', ') : '—';
 }
 
@@ -324,19 +347,7 @@ function BackupStatus() {
 
   if (status === null) return null;
   const { latest, stale } = status;
-  if (latest === null) {
-    return <p className="mt-1 text-sm text-soft">No backups yet. One runs every night at 01:30 UTC.</p>;
-  }
-  const when = new Date(latest.takenAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-  const size = `${Math.max(1, Math.round(latest.bytes / 1024))} KB`;
-  return stale ? (
-    <ErrorText
-      className="mt-1"
-      text={`The last backup is from ${when}. Backups run nightly, so check the hub Worker's logs (docs/DEPLOY.md).`}
-    />
-  ) : (
-    <p className="mt-1 text-sm text-soft">
-      Last backup: {when} · {size}
-    </p>
-  );
+  if (latest === null) return <p className={HINT}>{texts.backup.none}</p>;
+  if (stale) return <ErrorText text={texts.backup.stale(latest.takenAt)} />;
+  return <p className={HINT}>{texts.backup.last(latest.takenAt, Math.max(1, Math.round(latest.bytes / 1024)))}</p>;
 }
