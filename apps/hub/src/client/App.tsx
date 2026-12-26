@@ -1,81 +1,98 @@
 import { isSystemAdmin } from '@merhavia/auth';
-import { AppHeader, CARD, ErrorText, LINK, Loading, navigate, PageLink, usePath } from '@merhavia/ui';
+import {
+  AppHeader,
+  commonTexts,
+  LINK,
+  Loading,
+  LoadStatus,
+  navigate,
+  Page,
+  PageLink,
+  PANEL,
+  useLoaded,
+  usePath,
+} from '@merhavia/ui';
 import { useEffect, useState } from 'react';
+import { texts } from '../shared/texts';
 import { api, type User } from './api';
 import { Home } from './Home';
 import { LinkPage } from './LinkPage';
 import { nextPage } from './next';
 import { People } from './People';
 import { SignIn } from './SignIn';
-import { useHash } from './ui';
+import { errorMessage, useHash } from './ui';
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'signed-out' } | { kind: 'signed-in'; user: User };
-
-// Pages: / (home, or sign-in), /admin (people, system admins only), /link#<token> (one-time links).
+// Pages: / (my account, or sign-in), /admin (people, system admins only), /link#<token> (one-time links).
 // Another app sends people to /?next=<its path> to sign in; they go back there once signed in.
 export function App() {
   const path = usePath();
   const hash = useHash();
-  const [state, setState] = useState<State>({ kind: 'loading' });
+  const session = useLoaded(api.session);
   const [next] = useState(() => (location.pathname === '/' ? nextPage(location.search, location.origin) : null));
-  const leaving = next !== null && state.kind === 'signed-in';
+  const user = session.data?.user ?? null;
+  const signedOut = user === null && session.failure?.error === 'signed-out';
+  const leaving = next !== null && user !== null;
 
   useEffect(() => {
     // replace, not assign: Back from the app shouldn't land on this redirect again.
     if (leaving) location.replace(next.path);
   }, [leaving, next]);
 
-  useEffect(() => {
-    api.session().then((result) => {
-      if (result.ok) setState({ kind: 'signed-in', user: result.data.user });
-      else setState({ kind: result.error === 'signed-out' ? 'signed-out' : 'error' });
-    });
-  }, []);
+  const signedIn = (user: User) => session.setData({ user });
 
-  const signedIn = (user: User) => setState({ kind: 'signed-in', user });
+  function page() {
+    if (path === '/link') {
+      return (
+        // Keyed by the token, so opening another link in this tab starts afresh.
+        <LinkPage
+          key={hash}
+          token={hash.slice(1)}
+          onSignedIn={(user) => {
+            signedIn(user);
+            // Replace the history entry, so the spent token doesn't linger in Back or the address bar.
+            navigate('/', { replace: true });
+          }}
+        />
+      );
+    }
+    if (signedOut) return <SignIn onSignedIn={signedIn} continueTo={next ? commonTexts.apps[next.app] : undefined} />;
+    if (user === null) {
+      return (
+        <Page title={null}>
+          <LoadStatus loaded={session} message={errorMessage} />
+        </Page>
+      );
+    }
+    if (leaving) {
+      return (
+        <Page title={null}>
+          <Loading text={texts.signIn.takingYou(commonTexts.apps[next.app])} />
+        </Page>
+      );
+    }
+    return <SignedInPage path={path} user={user} />;
+  }
 
   return (
     <>
-      <AppHeader title="Merhavia Community" />
-      <main className="p-4">
-        {path === '/link' ? (
-          // Keyed by the token, so opening another link in this tab starts afresh.
-          <LinkPage
-            key={hash}
-            token={hash.slice(1)}
-            onSignedIn={(user) => {
-              signedIn(user);
-              // Replace the history entry, so the spent token doesn't linger in Back or the address bar.
-              navigate('/', { replace: true });
-            }}
-          />
-        ) : (
-          <>
-            {state.kind === 'loading' && <Loading />}
-            {state.kind === 'error' && <ErrorText text="Can't reach the server. Reload the page to try again." />}
-            {state.kind === 'signed-out' && <SignIn onSignedIn={signedIn} continueTo={next?.appName} />}
-            {leaving && <Loading text={`Taking you to ${next.appName}…`} />}
-            {state.kind === 'signed-in' && !leaving && (
-              <SignedInPage path={path} user={state.user} onSignedOut={() => setState({ kind: 'signed-out' })} />
-            )}
-          </>
-        )}
-      </main>
+      <AppHeader app="hub" person={user && { displayName: user.displayName, isSystemAdmin: isSystemAdmin(user) }} />
+      <main className="p-4">{page()}</main>
     </>
   );
 }
 
-function SignedInPage({ path, user, onSignedOut }: { path: string; user: User; onSignedOut: () => void }) {
-  if (path === '/') return <Home user={user} onSignedOut={onSignedOut} />;
-  if (path === '/admin' && isSystemAdmin(user)) return <People me={user} />;
+function SignedInPage({ path, user }: { path: string; user: User }) {
+  if (path === '/') return <Home user={user} />;
+  const isPeople = path === '/admin';
+  if (isPeople && isSystemAdmin(user)) return <People me={user} />;
   return (
-    <section className={CARD}>
-      <p className="text-sm">
-        {path === '/admin' ? 'Only system admins can manage people.' : "There's no page here."}
-      </p>
-      <PageLink to="/" className={`${LINK} mt-3 inline-block text-sm`}>
-        Go to the home page
-      </PageLink>
-    </section>
+    <Page title={isPeople ? texts.people.title : texts.notFound.title}>
+      <div className={`${PANEL} flex flex-col items-start gap-1 p-4`}>
+        <p>{isPeople ? texts.people.adminsOnly : texts.notFound.message}</p>
+        <PageLink to="/" className={`${LINK} inline-flex min-h-11 items-center`}>
+          {texts.notFound.goHome}
+        </PageLink>
+      </div>
+    </Page>
   );
 }

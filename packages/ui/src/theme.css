@@ -1,16 +1,25 @@
-/* The colours every app shares (docs/DESIGN.md §4). Change them here and every page follows. They are the
-   landing page's (apps/landing/public/index.html), which keeps its own copy as it is plain HTML.
+/* The colours every app shares (docs/DESIGN.md §4). Change them here and every page follows. The first seven are
+   the landing page's (apps/landing/public/index.html), which keeps its own copy as it is plain HTML.
 
-   Pages use these names, e.g. bg-panel or text-soft, never a colour of their own: lint checks. Red, amber
-   and green are only in the shared pieces that mean an error, something waiting, or success. */
+   Everything uses these names, e.g. bg-panel or text-soft, never a colour of its own: lint checks. */
 @theme {
   --color-ground: #e6eee4; /* behind everything */
   --color-panel: #fffdf6; /* boxes, lists and fields on the ground */
-  --color-faint: #dfe7dc; /* lines inside a panel, and quiet badges */
+  --color-faint: #dfe7dc; /* lines inside a panel, quiet badges, and a button under the pointer */
   --color-line: #b9c9ba; /* borders */
   --color-ink: #14302a; /* text, and the header */
   --color-soft: #47605a; /* less important text */
   --color-ember: #b83a15; /* the main button of a form or page */
+  --color-on-ember: #ffffff; /* text on that button */
+
+  --color-field: #6f847b; /* the border of a field or a button: 3 to 1 against the ground, so it is easy to see */
+
+  /* What went wrong, what worked, and what is waiting: the text, and the pale colour behind it. */
+  --color-danger: #b91c1c;
+  --color-success: #166534;
+  --color-success-pale: #dcfce7;
+  --color-waiting: #92400e;
+  --color-waiting-pale: #fef3c7;
 }
 
 /* Tailwind has to scan these components too, as they live outside the apps. */
@@ -21,10 +30,22 @@
   accent-color: var(--color-ember);
 }
 
-/* The hand pointer on whatever can be clicked, as on links. Tailwind leaves it off buttons. */
 @layer base {
-  :is(button, select, [type='checkbox']):not(:disabled),
+  /* The hand pointer on whatever can be clicked, as on links. Tailwind leaves it off buttons. */
+  :is(button, select, summary, [type='checkbox']):not(:disabled),
   label:has([type='checkbox']:not(:disabled)) {
     cursor: pointer;
+  }
+
+  /* The ring around what the keyboard has reached. A dark box sets --ring to a light colour. */
+  :focus-visible {
+    outline: 3px solid var(--ring, var(--color-ink));
+    outline-offset: 2px;
+  }
+
+  /* A field has a border already, and shows this on a tap or click too. */
+  :is(input:not([type='checkbox']), select):focus-visible {
+    outline-width: 2px;
+    outline-offset: -1px;
   }
 }

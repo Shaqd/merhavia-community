@@ -763,7 +763,7 @@ apps/events/     Worker + React, migrations/ (events_ tables)
 apps/landing/    the page at tomoni.co.il: static HTML, no code and no tables
 packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rules for
                  names and phone numbers
-packages/ui/     what every app's pages share: colours, styles, header, links, calls to the app's API
+packages/ui/     what every app's pages share: colours, styles, header, page frame, fields, messages, formats
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. the cross-app table-write check, and what the apps' own scripts share
 docs/            this file, SYSTEM.md (how the code works today), DEPLOY.md
@@ -888,8 +888,8 @@ design). Each step builds on the ones before it, and is one PR unless it says ot
 2. **Templates, done:** common ones and each space's copies, with prices and "Reset to defaults".
 3. **The shared look, done:** the colours in one file and the pages' shared pieces (§4).
 4. **System admins, done:** every permission in every app (§5).
-5. **Groundwork for the pages:** the shared pieces' baseline, one header on every page, and every text in one file
-   per app (§4).
+5. **Groundwork for the pages, done:** the shared pieces' baseline, one header on every page, and every text in one file
+   per app (§4). A development page, `/events/dev/look`, shows every shared piece.
 6. **Events:** the main page of upcoming events, "New event" with "Start from", the day, time, "register by" date and
    "about" text, then opening, closing and cancelling, and the Past sections. Links that lead back to an event after
    sign-in or an invite. Drops `events_app_admins`.

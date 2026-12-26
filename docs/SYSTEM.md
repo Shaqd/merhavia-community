@@ -1,6 +1,6 @@
 # How the system works today
 
-The code as it is on 2026-12-26, for whoever works on it next. [DESIGN.md](DESIGN.md) says what is being built and
+The code as it is on 2026-12-27, for whoever works on it next. [DESIGN.md](DESIGN.md) says what is being built and
 why, and runs ahead of the code: the last section here lists where the two differ. [DEPLOY.md](DEPLOY.md) covers the
 live site.
 
@@ -12,7 +12,7 @@ live site.
 | Events | `apps/events` | `merhavia.tomoni.co.il/events` | Event spaces, guest lists, templates. Events themselves come next |
 | Landing page | `apps/landing` | `tomoni.co.il` | One static Hebrew page, with no code and no data |
 | `@merhavia/auth` | `packages/auth` | | What every Worker shares: who is signed in, roles, cookies, names, phone numbers |
-| `@merhavia/ui` | `packages/ui` | | What every page shares: colours, styles, header, messages, links, API calls |
+| `@merhavia/ui` | `packages/ui` | | What every page shares: colours, styles, header, page frame, fields, messages, formats, API calls |
 | `@merhavia/paybox` | `packages/paybox` | | Opens Paybox's encrypted Excel export in the browser |
 
 The hub and Events are each one Cloudflare Worker that serves both the React pages and the app's API. The Worker's code
@@ -22,7 +22,7 @@ from the address. Both read one D1 (SQLite) database.
 **One request, end to end.** The page calls its own API with `apiCaller` (`packages/ui`). The guard finds the person from
 the session cookie through `getSignedInUser` (`packages/auth`), straight in the shared database. The route reads the
 request, the service decides whether the person may do it and checks the input, and the repository runs the SQL. An
-answer is JSON: the data, or `{ "error": "<code>" }`. The page turns the code into a sentence.
+answer is JSON: the data, or `{ "error": "<code>" }`. The page turns the code into a sentence from its texts file.
 
 **Layers in each Worker:** `routes.ts` (HTTP only) → `service.ts` (rules and checks) → `repository.ts` (SQL only). A
 service answers `{ ok: true, … }` or `{ ok: false, error }` and doesn't throw for expected failures. Each app's `http.ts`
@@ -160,7 +160,7 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
 
 | Address | Page | File |
 |---|---|---|
-| `/` | Sign-in, or the home page with the person's apps and sign-out | `hub/src/client/SignIn.tsx`, `Home.tsx` |
+| `/` | Sign-in, or "My account" with the person's apps | `hub/src/client/SignIn.tsx`, `Home.tsx` |
 | `/?next=<path>` | The same, then on to that app's page | `next.ts` decides which paths are allowed |
 | `/link#<token>` | Accepting an invite, or a one-time sign-in link | `LinkPage.tsx` |
 | `/admin` | People: add, edit, disable, access, links, the last backup | `People.tsx` |
@@ -168,16 +168,27 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
 | `/events/spaces/:id` | One space, with its guest list for those who manage it | `SpacePage.tsx`, `GuestList.tsx` |
 | `/events/spaces/:id/templates` | A space's templates | `Templates.tsx`, `TemplateForm.tsx`, `SettingsFields.tsx` |
 | `/events/templates` | The common templates | `Templates.tsx` |
-| `/events/dev/paybox` | A trial that opens a Paybox export. Local development only | `PayboxSpike.tsx` |
+| `/events/dev/look` | Every shared piece on one page. Local development only | `dev/LookPage.tsx` |
+| `/events/dev/paybox` | A trial that opens a Paybox export. Local development only | `dev/PayboxSpike.tsx` |
 
 - **No router library.** Each app's `App.tsx` picks the page from the path; `PageLink` and `navigate` in `packages/ui`
   change it without a reload. A link to another app is a plain link.
-- **Colours** are the seven names in `packages/ui/src/theme.css`: `ground`, `panel`, `faint`, `line`, `ink`, `soft` and
-  `ember`. The landing page is plain HTML and keeps its own copy.
-- **Shared classes** are in `styles.ts` (`TITLE`, `HEADING`, `PRIMARY`, `SECONDARY`, `LINK`, `INPUT`, `PANEL`,
-  `SUCCESS_PANEL`, `CARD`), and shared components are `AppHeader`, `Badge`, `Field`, `ErrorText`, `SuccessText`, `Loading`,
-  `PageLink` and `BackLink`.
-- **Names people type** are shown inside `<bdi>`, so a Hebrew name doesn't disturb an English sentence.
+- **Texts are in one file for each app,** `src/shared/texts.ts`, with the shared pieces' own in `packages/ui/src/texts.ts`.
+  The hub's Worker writes its emails from the same file. A sentence with a name or a count in it is a function. Lint
+  refuses words written in a page.
+- **Money, moments and counts** are written only in `packages/ui/src/format.ts`, which also holds the language. Workers
+  import it as `@merhavia/ui/format`, which brings no React with it.
+- **Every page is a `Page`,** with its title, the way back and its main action. It also sets the browser tab's title. Pages
+  are narrow, or `wide` for the lists admins use on a PC. `AppHeader` is above it in both apps: the way home, and the
+  person's menu with sign-out and a system admin's tools.
+- **Loading** goes through `useLoaded` and `LoadStatus`, which offer "Try again" when that could help. A list with nothing in
+  it shows `Empty`, with what to do next.
+- **Forms:** `Field` ties a label, hint and error to its control, and `NumberField` is a minus and a plus. `formErrors` puts
+  an error under the field it is about, or above the buttons when that field isn't on screen.
+- **Everyday changes** are done at once, and `DoneMessage` offers to undo them. `Confirm` asks before the few that can't be
+  taken back. Nothing uses it yet: the events step is the first.
+- **Colours** are the names in `packages/ui/src/theme.css`, and lint refuses any other. The landing page is plain HTML and
+  keeps its own copy. **Shared classes,** such as `PRIMARY`, `SMALL_BUTTON`, `PANEL` and `HINT`, are in `styles.ts`.
 
 ## 8. Reading a Paybox export
 
@@ -192,9 +203,9 @@ are invented, and are the only spreadsheets the repo accepts.
 | Check | What it proves |
 |---|---|
 | `npm run typecheck` | Each app's pages, Worker, tests and config, separately |
-| `npm run lint` | Also refuses colours of a page's own |
+| `npm run lint` | Also refuses colours and texts of a page's own |
 | `npm run check:table-writes` | No app writes another app's tables, and shared packages write none |
-| `npm test` | 129 tests: repo tools, `auth`, `paybox`, the hub and Events |
+| `npm test` | 139 tests: repo tools, `auth`, `ui`, `paybox`, the hub and Events |
 | `npm run build` | Both apps build as they are deployed |
 
 - **The apps' tests run inside the Workers runtime** with a real local D1. Events' tests apply the hub's migrations
@@ -225,11 +236,11 @@ tables, as SQL that rebuilds it. A new table is included without doing anything.
 - **A table:** a new file in that app's `migrations/`, with the app's prefix. Add it to `resetDatabase` in the test
   helpers, children before parents.
 - **An API call:** a route, a service function that checks who may do it, SQL in the repository, its error codes in
-  `http.ts`, the call in the client's `api.ts`, and a sentence for each new code. Test every role.
+  `http.ts`, the call in the client's `api.ts`, and a sentence for each new code in `texts.ts`. Test every role.
 - **A template setting:** `Settings` in `shared/settings.ts`, `parseSettings`, and `SettingsFields.tsx`. Templates saved
   earlier won't have it, so reading them has to fill in a default (DESIGN §6).
-- **A page:** the path in `paths.ts` and in `App.tsx`.
-- **An app:** a folder like `apps/events`, an entry in `packages/auth/src/apps.ts`, the hub's dev proxy, and the options
+- **A page:** the path in `paths.ts` and in `App.tsx`, a `Page`, and its texts in `texts.ts`.
+- **An app:** a folder like `apps/events`, an entry in `packages/auth/src/apps.ts` and its name in `packages/ui/src/texts.ts`, the hub's dev proxy, and the options
   in `deploy.yml`. `scripts/domain.test.ts` says what is missing.
 
 ## 12. Where the code and the design differ today
@@ -238,8 +249,7 @@ The design was changed on 2026-12-26 and the code hasn't caught up. The step tha
 
 | Today | The design | Step |
 |---|---|---|
-| Texts are inside the components, in English | One file for each app, then Hebrew | M2, 5 and 7 |
-| Small controls, no hover or focus looks, sign-out only on the hub's home page, English money format in `price.ts` | The baseline, and one header everywhere | M2, 5 |
+| Texts, money and dates are in English, left to right | Hebrew, right to left | M2, 7 |
 | `/events` lists spaces | It lists upcoming events | M2, 6 |
 | An invite always ends on the hub's home page | It can lead to an event | M2, 6 |
 | No events yet, and the table has M1's shape | Israel dates, optional time, "register by", "about", statuses checked by the app | M2, 6 |

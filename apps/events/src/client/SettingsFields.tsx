@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH } from '@merhavia/auth';
-import { Field, INPUT } from '@merhavia/ui';
+import { Field, INPUT, NumberField } from '@merhavia/ui';
 import {
   EVENT_TYPES,
   MAX_AMOUNT,
@@ -9,6 +9,7 @@ import {
   type Price,
   type Settings,
 } from '../shared/settings';
+import { texts } from '../shared/texts';
 
 // The form fields for an event's settings.
 
@@ -20,10 +21,10 @@ export type Draft = {
   fixed: string;
   adult: string;
   child: string;
-  extras: Record<string, string>;
+  extras: Record<string, number>;
 };
 
-export function toDraft({ title, location, price, extras }: Settings): Draft {
+export function toDraft(type: EventType, { title, location, price, extras }: Settings): Draft {
   return {
     title,
     location,
@@ -31,7 +32,8 @@ export function toDraft({ title, location, price, extras }: Settings): Draft {
     fixed: price.kind === 'fixed' ? shekels(price.amount) : '',
     adult: price.kind === 'per_person' ? shekels(price.adult) : '',
     child: price.kind === 'per_person' ? shekels(price.child) : '',
-    extras: Object.fromEntries(Object.entries(extras).map(([key, value]) => [key, String(value)])),
+    // The server requires every extra of the type, so the draft always holds them all.
+    extras: Object.fromEntries(EVENT_TYPES[type].extras.map((extra) => [extra, extras[extra] ?? 0])),
   };
 }
 
@@ -41,31 +43,26 @@ export function fromDraft({ title, location, price, fixed, adult, child, extras 
     fixed: { kind: 'fixed', amount: agorot(fixed) },
     per_person: { kind: 'per_person', adult: agorot(adult), child: agorot(child) },
   };
-  return {
-    title,
-    location,
-    price: prices[price],
-    extras: Object.fromEntries(Object.entries(extras).map(([key, value]) => [key, Number(value)])),
-  };
+  return { title, location, price: prices[price], extras };
 }
 
 const shekels = (amount: number) => String(amount / 100);
 const agorot = (typed: string) => Math.round(Number(typed) * 100);
 
-const PRICE_KINDS: Record<Price['kind'], string> = {
-  free: 'Free',
-  fixed: 'Fixed, for each registration',
-  per_person: 'Per person',
+type Props = {
+  type: EventType;
+  draft: Draft;
+  onChange: (draft: Draft) => void;
+  titleError: string | null;
+  priceError: string | null;
 };
 
-type Props = { type: EventType; draft: Draft; onChange: (draft: Draft) => void };
-
-export function SettingsFields({ type, draft, onChange }: Props) {
+export function SettingsFields({ type, draft, onChange, titleError, priceError }: Props) {
   const set = (changes: Partial<Draft>) => onChange({ ...draft, ...changes });
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Event title">
+        <Field label={texts.settings.title} error={titleError}>
           <input
             required
             dir="auto"
@@ -75,7 +72,7 @@ export function SettingsFields({ type, draft, onChange }: Props) {
             className={INPUT}
           />
         </Field>
-        <Field label="Location (optional)">
+        <Field label={texts.settings.location}>
           <input
             dir="auto"
             maxLength={MAX_LOCATION_LENGTH}
@@ -87,9 +84,9 @@ export function SettingsFields({ type, draft, onChange }: Props) {
       </div>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2">
-          <Field label="Price">
+          <Field label={texts.settings.price} error={priceError}>
             <select value={draft.price} onChange={(e) => set({ price: e.target.value as Price['kind'] })} className={INPUT}>
-              {Object.entries(PRICE_KINDS).map(([kind, label]) => (
+              {Object.entries(texts.settings.priceKinds).map(([kind, label]) => (
                 <option key={kind} value={kind}>
                   {label}
                 </option>
@@ -97,26 +94,24 @@ export function SettingsFields({ type, draft, onChange }: Props) {
             </select>
           </Field>
         </div>
-        {draft.price === 'fixed' && <Amount label="Amount (₪)" min={0.01} value={draft.fixed} onChange={(fixed) => set({ fixed })} />}
+        {draft.price === 'fixed' && (
+          <Amount label={texts.settings.amount} min={0.01} value={draft.fixed} onChange={(fixed) => set({ fixed })} />
+        )}
         {draft.price === 'per_person' && (
           <>
-            <Amount label="Adult (₪)" min={0.01} value={draft.adult} onChange={(adult) => set({ adult })} />
-            <Amount label="Child (₪)" min={0} value={draft.child} onChange={(child) => set({ child })} />
+            <Amount label={texts.settings.adult} min={0.01} value={draft.adult} onChange={(adult) => set({ adult })} />
+            <Amount label={texts.settings.child} min={0} value={draft.child} onChange={(child) => set({ child })} />
           </>
         )}
       </div>
-      {Object.entries(EVENT_TYPES[type].extras).map(([key, label]) => (
-        <Field key={key} label={label}>
-          <input
-            type="number"
-            required
-            min={0}
-            max={MAX_EXTRA}
-            value={draft.extras[key] ?? ''}
-            onChange={(e) => set({ extras: { ...draft.extras, [key]: e.target.value } })}
-            className={`${INPUT} w-28`}
-          />
-        </Field>
+      {EVENT_TYPES[type].extras.map((extra) => (
+        <NumberField
+          key={extra}
+          label={texts.extras[extra]}
+          max={MAX_EXTRA}
+          value={draft.extras[extra] ?? 0}
+          onChange={(value) => set({ extras: { ...draft.extras, [extra]: value } })}
+        />
       ))}
     </>
   );

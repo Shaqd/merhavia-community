@@ -1,43 +1,40 @@
-import { MAX_NAME_LENGTH } from '@merhavia/auth';
-import { failureText, Field, INPUT, type Failure } from '@merhavia/ui';
+import { failureText, Field, formErrors, INPUT, type Failure } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
+import { texts } from '../shared/texts';
 
 // Small pieces shared by the hub's pages. What every app shares is in packages/ui.
 
-// What to tell people for each error code the API answers with.
-const MESSAGES: Record<string, string> = {
-  'invalid-phone': 'Enter an Israeli mobile number: 05X and 7 more digits, like 050-123-4567.',
-  'unknown-phone': "This number isn't registered. Ask an admin to invite you.",
-  'not-active': "This account isn't active. If you were invited, open your invite link.",
-  'too-many-codes': 'Too many codes were sent to this number. Try again in an hour.',
-  'daily-limit': 'Too many codes were sent today. Try again tomorrow, or ask an admin for a sign-in link.',
-  'email-unavailable': "Email isn't working right now. Ask an admin for a sign-in link.",
-  'invalid-code': 'Enter the 6 digits from the email.',
-  'no-code': 'This code has expired or was already used. Send a new one.',
-  'too-many-attempts': 'Too many wrong tries. Send a new code.',
-  'invalid-email': "That doesn't look like an email address.",
-  'link-invalid': 'This link has expired or was already used. Ask an admin for a new one.',
-  'invalid-name': `Enter a name, up to ${MAX_NAME_LENGTH} characters.`,
-  'invalid-role': "That access level isn't available.",
-  'phone-taken': 'Someone else already has this phone number.',
-  'not-yourself': "You can't disable yourself or remove your own admin role.",
-  'not-found': 'This person no longer exists. Reload the page.',
-  disabled: 'This person is disabled. Enable them first.',
-  forbidden: 'Only system admins can do this.',
+export function errorMessage(failure: Failure): string {
+  if (failure.error === 'wrong-code') return texts.code.wrong(Number(failure.details.attemptsLeft ?? 0));
+  return failureText(failure, texts.errors);
+}
+
+type FormField = 'phone' | 'code' | 'email' | 'name' | 'role';
+
+/** Which field of a form each error code is about. */
+const FIELDS: Record<string, FormField> = {
+  'invalid-phone': 'phone',
+  'unknown-phone': 'phone',
+  'not-active': 'phone',
+  'phone-taken': 'phone',
+  'invalid-code': 'code',
+  'wrong-code': 'code',
+  'no-code': 'code',
+  'too-many-attempts': 'code',
+  'invalid-email': 'email',
+  'invalid-name': 'name',
+  'invalid-role': 'role',
 };
 
-export function errorMessage(failure: Failure): string {
-  if (failure.error === 'wrong-code') {
-    const left = Number(failure.details.attemptsLeft ?? 0);
-    return `That code is wrong. ${left} ${left === 1 ? 'try' : 'tries'} left.`;
-  }
-  return failureText(failure, MESSAGES);
+/** What went wrong in a form that shows these fields. An error about any other one is in `rest`. */
+export function fieldErrors(failure: Failure | null, shown: FormField[]) {
+  return formErrors(failure, FIELDS, errorMessage, shown);
 }
 
 /** The 6-digit code from an email. Phones offer to fill it in from the message. */
-export function CodeField({ value, onChange }: { value: string; onChange: (code: string) => void }) {
+export function CodeField({ value, error, onChange }: { value: string; error: string | null; onChange: (code: string) => void }) {
   return (
-    <Field label="Code">
+    <Field label={texts.code.label} error={error}>
       <input
         inputMode="numeric"
         autoComplete="one-time-code"

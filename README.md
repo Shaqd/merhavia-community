@@ -44,8 +44,8 @@ The Events app uses the hub's sign-in: its **Sign in** button goes to the hub an
 As `050-000-0001`, create an event space at `/events`, add people to its guest list, and edit the common
 templates. For a community admin's view, set someone's Events access to Admin on the People page.
 `050-000-0002` is an Events member, who sees a space once they are on its guest list. Take away
-someone's Events access on the People page to see the app turn them away. `/events/dev/paybox` opens a
-Paybox export in the browser, in development only.
+someone's Events access on the People page to see the app turn them away. Two pages exist in development only:
+`/events/dev/look` shows every shared piece, and `/events/dev/paybox` opens a Paybox export in the browser.
 
 All apps share one local database in `.wrangler/state/`, as they share one database in production.
 When running two apps at once, start the second only after the first is up. If both start at the
@@ -65,7 +65,7 @@ apps/events/     the Events app: Worker (Hono) + React, migrations/ for events_*
 apps/landing/    the page at tomoni.co.il: one static HTML file in Hebrew
 packages/auth/   what every app's Worker shares: session check, cookies, reading a request, the rules for
                  names and phone numbers
-packages/ui/     what every app's pages share: colours, styles, header, links, calls to the app's API
+packages/ui/     what every app's pages share: colours, styles, header, page frame, fields, messages, formats
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. that each app writes only its own tables, and what the apps' scripts share
 docs/            the design, how the system works today, and deploy notes
