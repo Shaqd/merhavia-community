@@ -124,8 +124,8 @@ export function People({ me }: { me: User }) {
                     <td className="px-3 py-2 whitespace-nowrap">
                       <bdi>{person.displayName}</bdi>
                     </td>
-                    <td className="px-3 py-2 whitespace-nowrap" dir="ltr">
-                      {formatPhone(person.phone)}
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      <bdi dir="ltr">{formatPhone(person.phone)}</bdi>
                     </td>
                     <td className="px-3 py-2">{person.email ?? '—'}</td>
                     <td className="px-3 py-2">

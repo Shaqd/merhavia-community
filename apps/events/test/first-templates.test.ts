@@ -11,9 +11,14 @@ it('the first common templates have settings the app itself would save', async (
     type: string;
     settings: string;
   }>();
-  expect(results.map((t) => t.name)).toEqual(['Shared BBQ, price per person', 'Shared BBQ, fixed price', 'Bring-your-own BBQ']);
+  expect(results.map((t) => t.name)).toEqual([
+    'על האש, לפי מספר האנשים',
+    'על האש, מחיר קבוע למשפחה',
+    'על האש, כל משפחה מביאה',
+  ]);
   for (const { type, settings } of results) {
     const data = storedSettings(settings);
+    expect(data.title).toBe('על האש');
     expect(isEventType(type) && parseSettings(type, data)).toEqual({ ok: true, data });
   }
 });

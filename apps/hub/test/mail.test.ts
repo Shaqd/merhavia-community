@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MailUnavailableError, resendMailer } from '../src/worker/mail';
 
-const EMAIL = { to: 'dana@example.com', subject: 'Your sign-in code: 123456', text: 'Your code is 123456.' };
+const EMAIL = { to: 'dana@example.com', subject: 'הקוד שלכם: 123456', text: 'הקוד הוא 123456.\n\nלא <ביקשתם> קוד?' };
 const mailer = resendMailer('re_test', 'Community <signin@example.org>');
 
 afterEach(() => vi.unstubAllGlobals());
@@ -17,7 +17,7 @@ function stubFetch(answer: () => Response | Promise<Response>): Request[] {
 }
 
 describe('resendMailer', () => {
-  it('posts the email to Resend with the key, the sender and a User-Agent', async () => {
+  it('posts the email to Resend with the key, the sender and a User-Agent, also as a right-to-left page', async () => {
     const requests = stubFetch(() => Response.json({ id: '49a3999c' }));
     await mailer.send(EMAIL);
 
@@ -27,7 +27,11 @@ describe('resendMailer', () => {
     expect(request.headers.get('authorization')).toBe('Bearer re_test');
     expect(request.headers.get('content-type')).toBe('application/json');
     expect(request.headers.get('user-agent')).toBeTruthy(); // Resend answers 403 without one
-    expect(await request.json()).toEqual({ from: 'Community <signin@example.org>', ...EMAIL });
+    expect(await request.json()).toEqual({
+      from: 'Community <signin@example.org>',
+      ...EMAIL,
+      html: '<div dir="rtl" lang="he"><p>הקוד הוא 123456.</p><p>לא &lt;ביקשתם> קוד?</p></div>',
+    });
   });
 
   it('fails as "email unavailable" when Resend refuses, saying why', async () => {

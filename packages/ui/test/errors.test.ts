@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { failureText, formErrors, type Failure } from '../src/api';
+import { commonTexts } from '../src/texts';
 
 const failure = (error: string): Failure => ({ ok: false, error, details: {} });
 
 it("prefers the app's own text, then the shared one, then a general one", () => {
   const text = (error: string) => failureText(failure(error), { 'invalid-name': 'Enter a name.' });
   expect(text('invalid-name')).toBe('Enter a name.');
-  expect(text('network')).toContain("Can't reach the server");
-  expect(text('something-new')).toBe('Something went wrong. Try again.');
+  expect(text('network')).toBe(commonTexts.errors.network);
+  expect(text('something-new')).toBe(commonTexts.unknownError);
 });
 
 describe('where a form shows what went wrong', () => {

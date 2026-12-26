@@ -123,7 +123,6 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
                 type="search"
                 aria-label={texts.guests.search}
                 placeholder={texts.guests.search}
-                dir="auto"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className={`${INPUT} w-full`}

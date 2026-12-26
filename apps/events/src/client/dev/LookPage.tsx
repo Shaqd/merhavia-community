@@ -24,8 +24,8 @@ import {
 } from '@merhavia/ui';
 import { useState, type ReactNode } from 'react';
 
-// Dev-only page with every shared piece on it, to see a change to packages/ui in one place. "Right to left" turns
-// it the way the Hebrew pages will be.
+// Dev-only page with every shared piece on it, to see a change to packages/ui in one place. Its texts
+// are examples in English. "Turn" shows it left to right.
 
 const FAILURE = { ok: false, error: 'network', details: {} } as const;
 
@@ -36,7 +36,7 @@ export function LookPage() {
 
   function turn() {
     const root = document.documentElement;
-    root.dir = root.dir === 'rtl' ? 'ltr' : 'rtl';
+    root.dir = root.dir === 'ltr' ? 'rtl' : 'ltr';
   }
 
   return (
@@ -48,7 +48,7 @@ export function LookPage() {
           back={{ to: '/events', label: 'Events' }}
           action={
             <button type="button" onClick={turn} className={SECONDARY}>
-              Right to left
+              Turn
             </button>
           }
         >
