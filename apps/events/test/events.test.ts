@@ -1,22 +1,28 @@
-import { israelDay } from '@merhavia/auth';
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { STATUS_CHANGES, type EventStatus, type SpaceEvent } from '../src/shared/events';
-import { ADULTS, addSpaces, cookieFor, DANA, FAMILIES, GAL, NOA, NOT_FOUND, resetDatabase, send, YOSSI } from './helpers';
+import {
+  addEvent,
+  addRegistration,
+  ADULTS,
+  addSpaces,
+  cookieFor,
+  DANA,
+  FAMILIES,
+  GAL,
+  inDays,
+  NOA,
+  NOT_FOUND,
+  resetDatabase,
+  send,
+  SETTINGS,
+  YOSSI,
+} from './helpers';
 
 const COMMON = 1;
 const HIDDEN = 2;
 const ADULTS_OWN = 3;
 const FAMILIES_OWN = 4;
-
-const SETTINGS = { title: 'BBQ', location: 'The park', about: '', price: { kind: 'fixed', amount: 20_000 }, extras: {} };
-
-/** A date this many days from today, in Israel. */
-function inDays(days: number): string {
-  const date = new Date(`${israelDay(new Date())}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-}
 
 /** What the form for a new event sends, starting from the adults' own template. */
 const NEW = { from: { template: ADULTS_OWN }, day: inDays(7), time: null, registerBy: null, settings: SETTINGS };
@@ -43,20 +49,7 @@ beforeEach(async () => {
   yossi = await cookieFor(YOSSI);
 });
 
-type Row = { space?: number; status?: EventStatus; day?: string; time?: string | null; title?: string };
-
-/** Puts an event straight into the database and returns its id. */
-async function addEvent({ space = ADULTS, status = 'open', day = inDays(7), time = null, title = 'BBQ' }: Row = {}): Promise<number> {
-  const row = await env.DB.prepare(
-    `INSERT INTO events_events (space_id, type, title, day, time, location, about, status, details, created_by, updated_by)
-     VALUES (?1, 'shared_bbq', ?2, ?3, ?4, 'The park', '', ?5, ?6, ?7, ?7) RETURNING id`,
-  )
-    .bind(space, title, day, time, status, JSON.stringify({ price: SETTINGS.price, extras: {} }), DANA)
-    .first<{ id: number }>();
-  return row!.id;
-}
-
-/** A request that should work, and the event in its answer. */
+/** A change that should work, and the event in its answer. */
 async function eventFrom(method: string, path: string, cookie: string, body?: unknown): Promise<SpaceEvent> {
   const [status, answer] = await send(method, path, cookie, body);
   expect([status < 300, answer]).toEqual([true, { event: expect.anything() }]);
@@ -173,7 +166,10 @@ describe('creating an event', () => {
       registerBy: inDays(5),
       settings: { ...SETTINGS, title: 'Summer BBQ', about: 'Bring chairs' },
       isPast: false,
+      isRegistrationOpen: false,
       canManage: true,
+      isGuest: true,
+      mine: null,
     });
     expect(await stored(event.id)).toMatchObject({ from_template_id: ADULTS_OWN, from_event_id: null, created_by: NOA, updated_by: NOA });
   });
@@ -258,6 +254,13 @@ describe('changing an event', () => {
       const id = await addEvent({ status });
       expect([status, await send('PATCH', `/events/${id}`, noa, NEW)]).toEqual([status, [409, { error: 'event-over' }]]);
     }
+  });
+
+  it("isn't taken back to a draft once someone registered, who would lose sight of it", async () => {
+    const id = await addEvent();
+    await addRegistration(id, YOSSI);
+    expect(await send('PUT', `/events/${id}/status`, noa, { status: 'draft' })).toEqual([409, { error: 'invalid-status' }]);
+    expect((await stored(id)).status).toBe('open');
   });
 
   it('goes only from a status to those that can follow it', async () => {

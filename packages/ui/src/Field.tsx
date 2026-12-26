@@ -41,6 +41,26 @@ export function Field({ label, hint, error, children }: FieldProps) {
   );
 }
 
+type CheckboxProps = {
+  label: string;
+  /** Why it can't be changed, for example. */
+  note?: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+/** A setting that is on or off. */
+export function Checkbox({ label, note, checked, disabled, onChange }: CheckboxProps) {
+  return (
+    <label className="flex min-h-11 items-center gap-2 font-medium">
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+      {note && <span className={`${HINT} font-normal`}>{note}</span>}
+    </label>
+  );
+}
+
 type NumberFieldProps = { label: string; value: number; min?: number; max: number; onChange: (value: number) => void };
 
 /** A small whole number, set with a minus and a plus: how many adults, or how many grills. */

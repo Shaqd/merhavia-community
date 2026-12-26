@@ -13,6 +13,7 @@ import {
   PRIMARY,
   SECONDARY,
   useLoaded,
+  whatsappLink,
   type Done,
 } from '@merhavia/ui';
 import { day, isolated } from '@merhavia/ui/format';
@@ -20,14 +21,34 @@ import { useState, type ReactNode } from 'react';
 import type { EventStatus, SpaceEvent } from '../shared/events';
 import { EVENT_TYPES } from '../shared/settings';
 import { priceText, texts } from '../shared/texts';
-import { api, errorMessage } from './api';
+import { api, errorMessage, type Me } from './api';
 import { EventBadge } from './EventList';
-import { editEventPath, HOME, spacePath } from './paths';
+import { Coming, EventPeople } from './EventPeople';
+import { MyRegistration } from './MyRegistration';
+import { calendarPath, editEventPath, eventPath, HOME, spacePath } from './paths';
+import type { ChangeRegistration } from './RegistrationForm';
 
-/** One event: what people need to know, and what its organizers can do with it. */
-export function EventPage({ id }: { id: number }) {
+/** One event: what people need to know, registering, who is coming, and what its organizers can do with it. */
+export function EventPage({ id, me }: { id: number; me: Me }) {
   const loaded = useLoaded(() => api.event(id));
-  const event = loaded.data?.event;
+  const [done, setDone] = useState<Done | null>(null);
+  const { event, coming, people } = loaded.data ?? {};
+
+  function changeRegistration(isUndo: boolean): ChangeRegistration {
+    return async (person, from, to) => {
+      const result = to === null ? await api.cancelRegistration(id, person.id) : await api.register(id, person.id, to);
+      if (!result.ok) return errorMessage(result);
+      loaded.setData(result.data);
+      const undo = async () => {
+        const failed = await changeRegistration(true)(person, to, from);
+        if (failed !== null) setDone({ text: failed });
+      };
+      const name = person.id === me.id ? null : person.displayName;
+      setDone({ text: texts.registration.done(name, from, to), undo: isUndo ? undefined : undo });
+      return null;
+    };
+  }
+  const change = changeRegistration(false);
 
   return (
     <Page
@@ -36,12 +57,24 @@ export function EventPage({ id }: { id: number }) {
       action={event && <EventBadge event={event} />}
     >
       <LoadStatus loaded={loaded} message={errorMessage} />
-      {event && (
+      {loaded.data && event && (
         <>
           <Details event={event} />
-          {event.canManage && <Organize event={event} onChange={(changed) => loaded.setData({ event: changed })} />}
+          <MyRegistration details={loaded.data} me={me} change={change} />
+          {event.canManage && (
+            <Organize
+              event={event}
+              onChange={(changed, message) => {
+                loaded.setData((data) => data && { ...data, event: changed });
+                setDone(message);
+              }}
+            />
+          )}
+          {coming && event.status !== 'cancelled' && <Coming event={event} coming={coming} />}
+          {people && event.status !== 'draft' && <EventPeople event={event} people={people} me={me} change={change} />}
         </>
       )}
+      <DoneMessage done={done} onClose={() => setDone(null)} />
     </Page>
   );
 }
@@ -56,6 +89,11 @@ function Details({ event }: { event: SpaceEvent }) {
         <Detail label={texts.event.when}>
           {texts.events.when(event.day, event.time)}
           {event.time === null && !event.isPast && <span className={`${HINT} block`}>{texts.event.noTime}</span>}
+          {event.status === 'open' && !event.isPast && (
+            <a href={calendarPath(event.id)} className={`${LINK} flex min-h-11 w-fit items-center text-sm`}>
+              {texts.event.addToCalendar}
+            </a>
+          )}
         </Detail>
         {location !== '' && (
           <Detail label={texts.event.where}>
@@ -90,13 +128,14 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
+type OrganizeProps = { event: SpaceEvent; onChange: (event: SpaceEvent, done: Done) => void };
+
 /** For organizers: where the event stands, and the next steps. Publishing is done at once; the others ask first. */
-function Organize({ event, onChange }: { event: SpaceEvent; onChange: (event: SpaceEvent) => void }) {
+function Organize({ event, onChange }: OrganizeProps) {
   const { status, isPast, space } = event;
   const [asking, setAsking] = useState<EventStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
 
   async function change(to: EventStatus) {
     setAsking(null);
@@ -105,9 +144,9 @@ function Organize({ event, onChange }: { event: SpaceEvent; onChange: (event: Sp
     const result = await api.setEventStatus(event.id, to);
     setBusy(false);
     if (!result.ok) return setError(errorMessage(result));
-    onChange(result.data.event);
     const isPublishing = status === 'draft' && to === 'open';
-    setDone({ text: texts.organize.done(status, to), undo: isPublishing ? () => change('draft') : undefined });
+    const undo = isPublishing ? () => change('draft') : undefined;
+    onChange(result.data.event, { text: texts.organize.done(status, to), undo });
   }
 
   const button = (label: string, style: string, onClick: () => void) => (
@@ -126,6 +165,16 @@ function Organize({ event, onChange }: { event: SpaceEvent; onChange: (event: Sp
       <ErrorText text={error} />
       <div className="flex flex-wrap gap-2">
         {status === 'draft' && button(texts.organize.publish, PRIMARY, () => change('open'))}
+        {status === 'open' && !isPast && (
+          <a
+            href={whatsappLink(texts.whatsapp.share(event, location.origin + eventPath(event.id)))}
+            target="_blank"
+            rel="noreferrer"
+            className={PRIMARY}
+          >
+            {texts.organize.share}
+          </a>
+        )}
         {needsClosing && button(texts.organize.close, PRIMARY, () => setAsking('closed'))}
         {!isOver && (
           <PageLink to={editEventPath(event.id)} className={SECONDARY}>
@@ -143,7 +192,6 @@ function Organize({ event, onChange }: { event: SpaceEvent; onChange: (event: Sp
         </PageLink>
       </p>
       {asking && question && <Confirm {...question} onConfirm={() => change(asking)} onKeep={() => setAsking(null)} />}
-      <DoneMessage done={done} onClose={() => setDone(null)} />
     </section>
   );
 }

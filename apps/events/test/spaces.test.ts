@@ -105,13 +105,13 @@ describe('creating and renaming spaces', () => {
 });
 
 describe('the guest list', () => {
-  it('shows those who manage the space its guests, and who else could be added', async () => {
+  it('shows those who manage the space its guests, and who else could be added, without their phone numbers', async () => {
     const people = [
-      { id: DANA, displayName: 'דנה לוי', phoneEnd: '1111', role: null, access: 'active' },
-      { id: YOSSI, displayName: 'יוסי כהן', phoneEnd: '2222', role: 'member', access: 'active' },
-      { id: NOA, displayName: 'נועה בר', phoneEnd: '5555', role: 'admin', access: 'active' },
-      { id: INVITED, displayName: 'גיל', phoneEnd: '6666', role: null, access: 'invited' },
-      { id: GAL, displayName: 'גל', phoneEnd: '7777', role: null, access: 'active' },
+      { id: DANA, displayName: 'דנה לוי', phone: null, phoneEnd: '1111', role: null, access: 'active' },
+      { id: YOSSI, displayName: 'יוסי כהן', phone: '+972502222222', phoneEnd: '2222', role: 'member', access: 'active' },
+      { id: NOA, displayName: 'נועה בר', phone: '+972505555555', phoneEnd: '5555', role: 'admin', access: 'active' },
+      { id: INVITED, displayName: 'גיל', phone: null, phoneEnd: '6666', role: null, access: 'invited' },
+      { id: GAL, displayName: 'גל', phone: null, phoneEnd: '7777', role: null, access: 'active' },
     ];
     expect(await send('GET', `/spaces/${ADULTS}/people`, noa)).toEqual([200, { people }]);
     expect(await send('GET', `/spaces/${ADULTS}/people`, dana)).toEqual([200, { people }]);
@@ -135,11 +135,11 @@ describe('the guest list', () => {
   it('lets a space admin add and remove members', async () => {
     expect(await send('PUT', `/spaces/${ADULTS}/people/${INVITED}`, noa, { role: 'member' })).toEqual([
       200,
-      { person: { id: INVITED, displayName: 'גיל', phoneEnd: '6666', role: 'member', access: 'invited' } },
+      { person: { id: INVITED, displayName: 'גיל', phone: '+972506666666', phoneEnd: '6666', role: 'member', access: 'invited' } },
     ]);
     expect(await send('PUT', `/spaces/${ADULTS}/people/${YOSSI}`, noa, { role: null })).toEqual([
       200,
-      { person: { id: YOSSI, displayName: 'יוסי כהן', phoneEnd: '2222', role: null, access: 'active' } },
+      { person: { id: YOSSI, displayName: 'יוסי כהן', phone: null, phoneEnd: '2222', role: null, access: 'active' } },
     ]);
     expect(await guestList(ADULTS)).toEqual({ [NOA]: 'admin', [INVITED]: 'member' });
     // Yossi's other space is untouched, and they can no longer see the first.

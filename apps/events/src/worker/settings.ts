@@ -35,7 +35,12 @@ export function parseSettings(type: EventType, input: unknown): Result<Settings>
     if (!isWholeNumber(value, 0, MAX_EXTRA)) return { ok: false, error: 'invalid-settings' };
     extras[key] = value;
   }
-  return { ok: true, data: { title, location, about, price, extras } };
+
+  const see = input.membersSee;
+  if (!isRecord(see) || typeof see.guests !== 'boolean' || typeof see.money !== 'boolean') {
+    return { ok: false, error: 'invalid-settings' };
+  }
+  return { ok: true, data: { title, location, about, price, extras, membersSee: { guests: see.guests, money: see.money } } };
 }
 
 // An amount of zero is refused, since that is what "free" is for. Only children can be free of charge.
@@ -50,6 +55,7 @@ function parsePrice(input: unknown): Price | null {
   return null;
 }
 
-function isWholeNumber(value: unknown, min: number, max: number): value is number {
+/** Whether a value from JSON is a whole number in this range. */
+export function isWholeNumber(value: unknown, min: number, max: number): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 }

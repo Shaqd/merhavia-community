@@ -49,5 +49,22 @@ export function isolated(name: string): string {
   return `\u2068${name}\u2069`;
 }
 
+const lists = new Intl.ListFormat(LANGUAGE);
+
+/** Names in a sentence: נועה בר ויוסי כהן. */
+export function listed(names: string[]): string {
+  // Marked only after they are joined: how "and" is written depends on the letter after it.
+  return lists
+    .formatToParts(names)
+    .map(({ type, value }) => (type === 'element' ? isolated(value) : value))
+    .join('');
+}
+
+/** Shows a stored number (+972501234567) the way people write it: 050-123-4567. */
+export function formatPhone(e164: string): string {
+  const local = /^\+972(\d{2})(\d{3})(\d{4})$/.exec(e164);
+  return local ? `0${local[1]}-${local[2]}-${local[3]}` : e164;
+}
+
 /** Sorts names the way a Hebrew reader expects. */
 export const byHebrewName = new Intl.Collator('he').compare;

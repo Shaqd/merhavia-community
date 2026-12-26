@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { byHebrewName, counted, day, isolated, moment, money } from '../src/format';
+import { byHebrewName, counted, day, formatPhone, isolated, listed, moment, money } from '../src/format';
+import { whatsappLink } from '../src/whatsapp';
 
 /** Without the marks that keep an amount in order inside a Hebrew sentence. */
 const plain = (text: string) => text.replace(/\u200f/g, '').replace(/\u00a0/g, ' ');
@@ -29,4 +30,21 @@ it('marks a name inside a sentence without changing it', () => {
 
 it('sorts names in Hebrew order', () => {
   expect(['נועה', 'אבי', 'דנה'].sort(byHebrewName)).toEqual(['אבי', 'דנה', 'נועה']);
+});
+
+it('joins names into a sentence', () => {
+  const names = (...list: string[]) => listed(list).replace(/[\u2068\u2069]/g, '');
+  expect([names('דנה'), names('דנה', 'יוסי'), names('דנה', 'יוסי', 'נועה')]).toEqual(['דנה', 'דנה ויוסי', 'דנה, יוסי ונועה']);
+  expect(listed(['דנה', 'Dan'])).toBe('\u2068דנה\u2069 ו-\u2068Dan\u2069');
+});
+
+it('writes a phone number the way people do', () => {
+  expect(formatPhone('+972501234567')).toBe('050-123-4567');
+});
+
+it('makes a WhatsApp link to a number, or to a chat picked there', () => {
+  expect(whatsappLink('שלום\nhttps://a.example/?b=1&c', '+972501234567')).toBe(
+    'https://wa.me/972501234567?text=%D7%A9%D7%9C%D7%95%D7%9D%0Ahttps%3A%2F%2Fa.example%2F%3Fb%3D1%26c',
+  );
+  expect(whatsappLink('hi')).toBe('https://wa.me/?text=hi');
 });

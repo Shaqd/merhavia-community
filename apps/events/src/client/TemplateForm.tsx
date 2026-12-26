@@ -13,12 +13,19 @@ import {
   type Result,
 } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
-import type { EventType, Settings } from '../shared/settings';
+import { DEFAULT_MEMBERS_SEE, type EventType, type Settings } from '../shared/settings';
 import { texts } from '../shared/texts';
 import { api, errorMessage, type Template } from './api';
 import { fromDraft, SettingsFields, toDraft } from './SettingsFields';
 
-const NEW: Settings = { title: '', location: '', about: '', price: { kind: 'free' }, extras: {} };
+const NEW: Settings = {
+  title: '',
+  location: '',
+  about: '',
+  price: { kind: 'free' },
+  extras: {},
+  membersSee: DEFAULT_MEMBERS_SEE,
+};
 
 const FIELDS = { 'invalid-name': 'name', 'invalid-title': 'title', 'invalid-price': 'price' } as const;
 

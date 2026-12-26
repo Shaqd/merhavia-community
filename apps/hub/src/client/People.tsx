@@ -2,10 +2,12 @@ import { isAppId, isSystemAdmin, type Role } from '@merhavia/auth';
 import {
   Badge,
   byHebrewName,
+  Checkbox,
   commonTexts,
   DoneMessage,
   ErrorText,
   Field,
+  formatPhone,
   HEADING,
   HINT,
   INPUT,
@@ -17,6 +19,7 @@ import {
   SMALL_BUTTON,
   SUCCESS_PANEL,
   useLoaded,
+  whatsappLink,
   type Done,
   type Failure,
 } from '@merhavia/ui';
@@ -24,7 +27,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { texts } from '../shared/texts';
 import { api, type BackupInfo, type NewLink, type Person, type User } from './api';
 import { appPage, linkUrl } from './next';
-import { errorMessage, fieldErrors, formatPhone } from './ui';
+import { errorMessage, fieldErrors } from './ui';
 
 // System admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
 // WhatsApp, edit their name, phone and app access, disable them, or make a one-time sign-in link.
@@ -246,11 +249,15 @@ function PersonForm({
             <option value="admin">{texts.personForm.admin}</option>
           </select>
         </Field>
-        <label className="flex min-h-11 items-center gap-2 self-end font-medium">
-          <input type="checkbox" checked={systemAdmin} disabled={isMe} onChange={(e) => setSystemAdmin(e.target.checked)} />
-          {texts.personForm.systemAdmin}
-          {isMe && <span className={`${HINT} font-normal`}>{texts.personForm.notForYourself}</span>}
-        </label>
+        <div className="self-end">
+          <Checkbox
+            label={texts.personForm.systemAdmin}
+            note={isMe ? texts.personForm.notForYourself : undefined}
+            checked={systemAdmin}
+            disabled={isMe}
+            onChange={setSystemAdmin}
+          />
+        </div>
       </div>
 
       <ErrorText text={errors.rest} />
@@ -291,7 +298,6 @@ function LinkBox({ person, link }: ShownLink) {
   const message = invite
     ? texts.whatsapp.invite(person.displayName, url)
     : texts.whatsapp.signIn(person.displayName, link.expiresAt, url);
-  const whatsapp = `https://wa.me/${person.phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className={`${SUCCESS_PANEL} flex flex-col gap-2 p-4`}>
@@ -330,7 +336,7 @@ function LinkBox({ person, link }: ShownLink) {
         >
           {copied ? texts.linkBox.copied : texts.linkBox.copy}
         </button>
-        <a href={whatsapp} target="_blank" rel="noreferrer" className={PRIMARY}>
+        <a href={whatsappLink(message, person.phone)} target="_blank" rel="noreferrer" className={PRIMARY}>
           {texts.linkBox.whatsapp}
         </a>
       </div>

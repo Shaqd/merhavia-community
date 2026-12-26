@@ -1,5 +1,5 @@
 import { MAX_NAME_LENGTH } from '@merhavia/auth';
-import { Field, INPUT, NumberField } from '@merhavia/ui';
+import { Checkbox, Field, INPUT, NumberField } from '@merhavia/ui';
 import {
   EVENT_TYPES,
   MAX_ABOUT_LENGTH,
@@ -7,6 +7,7 @@ import {
   MAX_EXTRA,
   MAX_LOCATION_LENGTH,
   type EventType,
+  type MembersSee,
   type Price,
   type Settings,
 } from '../shared/settings';
@@ -24,9 +25,10 @@ export type Draft = {
   adult: string;
   child: string;
   extras: Record<string, number>;
+  membersSee: MembersSee;
 };
 
-export function toDraft(type: EventType, { title, location, about, price, extras }: Settings): Draft {
+export function toDraft(type: EventType, { title, location, about, price, extras, membersSee }: Settings): Draft {
   return {
     title,
     location,
@@ -37,16 +39,17 @@ export function toDraft(type: EventType, { title, location, about, price, extras
     child: price.kind === 'per_person' ? shekels(price.child) : '',
     // The server requires every extra of the type, so the draft always holds them all.
     extras: Object.fromEntries(EVENT_TYPES[type].extras.map((extra) => [extra, extras[extra] ?? 0])),
+    membersSee,
   };
 }
 
-export function fromDraft({ title, location, about, price, fixed, adult, child, extras }: Draft): Settings {
+export function fromDraft({ title, location, about, price, fixed, adult, child, extras, membersSee }: Draft): Settings {
   const prices: Record<Price['kind'], Price> = {
     free: { kind: 'free' },
     fixed: { kind: 'fixed', amount: agorot(fixed) },
     per_person: { kind: 'per_person', adult: agorot(adult), child: agorot(child) },
   };
-  return { title, location, about, price: prices[price], extras };
+  return { title, location, about, price: prices[price], extras, membersSee };
 }
 
 const shekels = (amount: number) => String(amount / 100);
@@ -58,9 +61,10 @@ type Props = {
   onChange: (draft: Draft) => void;
   titleError: string | null;
   priceError: string | null;
+  priceHint?: string;
 };
 
-export function SettingsFields({ type, draft, onChange, titleError, priceError }: Props) {
+export function SettingsFields({ type, draft, onChange, titleError, priceError, priceHint }: Props) {
   const set = (changes: Partial<Draft>) => onChange({ ...draft, ...changes });
   return (
     <>
@@ -97,7 +101,7 @@ export function SettingsFields({ type, draft, onChange, titleError, priceError }
       </Field>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2">
-          <Field label={texts.settings.price} error={priceError}>
+          <Field label={texts.settings.price} hint={priceHint} error={priceError}>
             <select value={draft.price} onChange={(e) => set({ price: e.target.value as Price['kind'] })} className={INPUT}>
               {Object.entries(texts.settings.priceKinds).map(([kind, label]) => (
                 <option key={kind} value={kind}>
@@ -126,6 +130,19 @@ export function SettingsFields({ type, draft, onChange, titleError, priceError }
           onChange={(value) => set({ extras: { ...draft.extras, [extra]: value } })}
         />
       ))}
+      <fieldset>
+        <legend className="text-sm font-medium">{texts.settings.membersSee}</legend>
+        <Checkbox
+          label={texts.settings.seeGuests}
+          checked={draft.membersSee.guests}
+          onChange={(guests) => set({ membersSee: { ...draft.membersSee, guests } })}
+        />
+        <Checkbox
+          label={texts.settings.seeMoney}
+          checked={draft.membersSee.money}
+          onChange={(money) => set({ membersSee: { ...draft.membersSee, money } })}
+        />
+      </fieldset>
     </>
   );
 }
