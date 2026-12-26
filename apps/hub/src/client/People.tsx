@@ -1,4 +1,4 @@
-import { APPS, isAppId, type Role } from '@merhavia/auth';
+import { APPS, isAppId, isSystemAdmin, type Role } from '@merhavia/auth';
 import {
   BackLink,
   Badge,
@@ -19,7 +19,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, type BackupInfo, type NewLink, type Person, type User } from './api';
 import { errorMessage, formatPhone } from './ui';
 
-// Hub admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
+// System admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
 // WhatsApp, edit their name, phone and app access, disable them, or make a one-time sign-in link.
 // Desktop-first, but usable on a phone.
 
@@ -138,7 +138,7 @@ function PersonForm({
   const [displayName, setDisplayName] = useState(person?.displayName ?? '');
   const [phone, setPhone] = useState(person ? formatPhone(person.phone) : '');
   const [eventsRole, setEventsRole] = useState<Role | ''>(roleOf(person, 'events') ?? '');
-  const [hubAdmin, setHubAdmin] = useState(roleOf(person, 'hub') === 'admin');
+  const [systemAdmin, setSystemAdmin] = useState(person !== null && isSystemAdmin(person));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isMe = person?.id === me.id;
@@ -147,7 +147,7 @@ function PersonForm({
     event.preventDefault();
     setBusy(true);
     setError(null);
-    const changes = { displayName, phone, roles: { events: eventsRole || null, hub: hubAdmin ? ('admin' as const) : null } };
+    const changes = { displayName, phone, roles: { events: eventsRole || null, hub: systemAdmin ? ('admin' as const) : null } };
     if (person === null) {
       const result = await api.createPerson(changes);
       setBusy(false);
@@ -202,15 +202,21 @@ function PersonForm({
           />
         </Field>
         <Field label={APPS.events.name}>
-          <select value={eventsRole} onChange={(e) => setEventsRole(e.target.value as Role | '')} className={INPUT}>
+          {/* A system admin is an admin here too. The role they were given is kept, in case they stop being one. */}
+          <select
+            value={systemAdmin ? 'admin' : eventsRole}
+            disabled={systemAdmin}
+            onChange={(e) => setEventsRole(e.target.value as Role | '')}
+            className={INPUT}
+          >
             <option value="">No access</option>
             <option value="member">Member</option>
             <option value="admin">Admin</option>
           </select>
         </Field>
         <label className="flex items-center gap-2 self-end py-2 text-sm font-medium">
-          <input type="checkbox" checked={hubAdmin} disabled={isMe} onChange={(e) => setHubAdmin(e.target.checked)} />
-          Hub admin: manages people
+          <input type="checkbox" checked={systemAdmin} disabled={isMe} onChange={(e) => setSystemAdmin(e.target.checked)} />
+          System admin: can do everything, in every app
           {isMe && <span className="font-normal text-soft">(not for yourself)</span>}
         </label>
       </div>
@@ -296,6 +302,7 @@ function roleOf(person: Person | null, app: string): Role | null {
 }
 
 function accessText(person: Person): string {
+  if (isSystemAdmin(person)) return 'System admin';
   const parts = person.memberships.map((m) => `${isAppId(m.app) ? APPS[m.app].name : m.app} ${m.role}`);
   return parts.length > 0 ? parts.join(', ') : '—';
 }

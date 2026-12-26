@@ -99,7 +99,7 @@ export function GuestList({ spaceId, isCommunityAdmin }: { spaceId: number; isCo
 
         <section>
           <h3 className={HEADING}>Add people</h3>
-          <p className="mt-1 text-soft">Someone missing? A hub admin gives them access to Events first.</p>
+          <p className="mt-1 text-soft">Someone missing? A system admin gives them access to Events first.</p>
           {others.length === 0 ? (
             <p className="mt-3 text-soft">Everyone with access to Events is on the list.</p>
           ) : (

@@ -1,4 +1,4 @@
-import { roleIn } from '@merhavia/auth';
+import { isSystemAdmin } from '@merhavia/auth';
 import { AppHeader, CARD, ErrorText, LINK, Loading, navigate, PageLink, usePath } from '@merhavia/ui';
 import { useEffect, useState } from 'react';
 import { api, type User } from './api';
@@ -11,7 +11,7 @@ import { useHash } from './ui';
 
 type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'signed-out' } | { kind: 'signed-in'; user: User };
 
-// Pages: / (home, or sign-in), /admin (people, hub admins only), /link#<token> (one-time links).
+// Pages: / (home, or sign-in), /admin (people, system admins only), /link#<token> (one-time links).
 // Another app sends people to /?next=<its path> to sign in; they go back there once signed in.
 export function App() {
   const path = usePath();
@@ -67,11 +67,11 @@ export function App() {
 
 function SignedInPage({ path, user, onSignedOut }: { path: string; user: User; onSignedOut: () => void }) {
   if (path === '/') return <Home user={user} onSignedOut={onSignedOut} />;
-  if (path === '/admin' && roleIn(user, 'hub') === 'admin') return <People me={user} />;
+  if (path === '/admin' && isSystemAdmin(user)) return <People me={user} />;
   return (
     <section className={CARD}>
       <p className="text-sm">
-        {path === '/admin' ? 'Only hub admins can manage people.' : "There's no page here."}
+        {path === '/admin' ? 'Only system admins can manage people.' : "There's no page here."}
       </p>
       <PageLink to="/" className={`${LINK} mt-3 inline-block text-sm`}>
         Go to the home page

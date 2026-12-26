@@ -24,7 +24,7 @@ async function createAdmin(person: { displayName: string; phone: string; email: 
 const signInWith = (token: string) => call('POST', '/links/sign-in', { body: { token } });
 
 describe('create-admin', () => {
-  it('makes a new person an active hub admin whose link signs them in once', async () => {
+  it('makes a new person an active system admin whose link signs them in once', async () => {
     const token = await createAdmin({ displayName: 'אלון', phone: '+972504444444', email: 'alon@example.com' });
 
     const res = await signInWith(token);

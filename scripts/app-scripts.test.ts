@@ -7,7 +7,6 @@ import { expect, it } from 'vitest';
 // its usage message, before touching any database.
 it.each([
   ['hub/scripts/create-admin.ts', 'admin:create'],
-  ['events/scripts/add-app-admin.ts', 'app-admin:add'],
 ])('%s loads under Node and explains its usage', (script, command) => {
   const result = spawnSync(process.execPath, [join(import.meta.dirname, '../apps', script)], { encoding: 'utf8' });
   expect(result.stderr).toContain(`Usage: npm run ${command}`);

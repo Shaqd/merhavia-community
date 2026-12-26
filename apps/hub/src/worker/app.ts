@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { backupRoutes } from './backup/routes';
 import { NotConfiguredError } from './config';
-import { requireHubAdmin } from './guard';
+import { requireSystemAdmin } from './guard';
 import { health } from './health';
 import { linkRoutes } from './links/routes';
 import { MailUnavailableError, type Mailer } from './mail';
@@ -21,8 +21,8 @@ export function createApp(deps: Deps) {
   app.route('/health', health);
   app.route('/', signInRoutes(deps));
   app.route('/', linkRoutes(deps));
-  // Every /api/admin/* route, including any added later, is for signed-in hub admins only.
-  app.use('/admin/*', requireHubAdmin(deps.now));
+  // Every /api/admin/* route, including any added later, is for signed-in system admins only.
+  app.use('/admin/*', requireSystemAdmin(deps.now));
   app.route('/', peopleRoutes(deps));
   app.route('/', backupRoutes);
 

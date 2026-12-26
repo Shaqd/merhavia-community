@@ -1,6 +1,6 @@
 import { newSessionToken, SESSION_COOKIE } from '@merhavia/auth';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { call, cookieFor, DANA, DISABLED, resetDatabase, RINA, YOSSI } from './helpers';
+import { call, cookieFor, DANA, DISABLED, GAL, resetDatabase, RINA, YOSSI } from './helpers';
 
 // The Events app trusts the hub's session cookie, checked in the shared database (packages/auth).
 // Sessions are made here the way the hub makes them: a random token, its SHA-256 stored.
@@ -10,11 +10,15 @@ beforeEach(resetDatabase);
 const get = (path: string, cookie?: string) => call('GET', path, { cookie });
 
 describe('GET /events/api/me', () => {
-  it('answers with the person, and whether they are a community admin', async () => {
-    const admin = await get('/me', await cookieFor(DANA));
-    expect([admin.status, await admin.json()]).toEqual([200, { id: DANA, displayName: 'דנה לוי', isAppAdmin: false, isCommunityAdmin: true }]);
-    const member = await get('/me', await cookieFor(YOSSI));
-    expect(await member.json()).toEqual({ id: YOSSI, displayName: 'יוסי כהן', isAppAdmin: false, isCommunityAdmin: false });
+  it('answers with the person, and what they may do everywhere', async () => {
+    const me = async (id: number) => {
+      const res = await get('/me', await cookieFor(id));
+      return [res.status, await res.json()];
+    };
+    expect(await me(YOSSI)).toEqual([200, { id: YOSSI, displayName: 'יוסי כהן', isSystemAdmin: false, isCommunityAdmin: false }]);
+    expect(await me(DANA)).toEqual([200, { id: DANA, displayName: 'דנה לוי', isSystemAdmin: false, isCommunityAdmin: true }]);
+    // Without having been given access to Events.
+    expect(await me(GAL)).toEqual([200, { id: GAL, displayName: 'גל', isSystemAdmin: true, isCommunityAdmin: true }]);
   });
 
   it('refuses people signed in without Events access, and says who they are', async () => {

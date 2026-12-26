@@ -4,8 +4,8 @@ import type { EventType, Settings } from '../shared/settings';
 
 // Calls to the Events app's own API.
 
-/** Who is signed in. An app admin is always a community admin too. */
-export type Me = { id: number; displayName: string; isAppAdmin: boolean; isCommunityAdmin: boolean };
+/** Who is signed in. A system admin is always a community admin too. */
+export type Me = { id: number; displayName: string; isSystemAdmin: boolean; isCommunityAdmin: boolean };
 
 /** `guests`, how many people are on the guest list, is there only for those who can manage it. */
 export type Space = { id: number; name: string; canManage: boolean; guests?: number };

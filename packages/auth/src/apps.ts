@@ -2,8 +2,8 @@ import type { Role } from './session';
 
 /**
  * The apps, keyed by the id hub_app_memberships uses, with the roles each one gives and the path it
- * lives under. In the hub only 'admin' means something: admins manage people. Everyone signed in
- * can open it.
+ * lives under. In the hub only 'admin' means something: a system admin (isSystemAdmin). Everyone
+ * signed in can open it.
  *
  * A community has one address, such as merhavia.tomoni.co.il, and every app is a path on it, so
  * links between apps are plain paths. `path` is also in the app's wrangler.jsonc and vite.config.ts

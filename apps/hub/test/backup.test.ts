@@ -64,7 +64,7 @@ describe('the nightly backup', () => {
     expect(backup).toContain("'dana@example.com'");
   });
 
-  it('shows hub admins the newest backup, and no one else', async () => {
+  it('shows system admins the newest backup, and no one else', async () => {
     expect((await call('GET', '/admin/backup')).status).toBe(401);
     expect((await call('GET', '/admin/backup', { cookie: await cookieFor(YOSSI) })).status).toBe(403);
 

@@ -11,7 +11,7 @@ export type CreateAdminInput = {
 };
 
 /**
- * Creates the person as an active hub admin (or restores an existing one with this phone number,
+ * Creates the person as an active system admin (or restores an existing one with this phone number,
  * with the given name and email) and stores a one-time sign-in link for them. One statement per
  * line, as D1's exec() expects; wrangler's --command takes them the same way.
  */

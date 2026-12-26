@@ -13,8 +13,17 @@ export type SignedInUser = {
   memberships: Membership[];
 };
 
+/**
+ * System admins have every permission in every app, without being given access to each one. They are
+ * the people with the 'admin' role in the hub.
+ */
+export function isSystemAdmin({ memberships }: Pick<SignedInUser, 'memberships'>): boolean {
+  return memberships.some((m) => m.app === 'hub' && m.role === 'admin');
+}
+
 /** The person's role in `app`, or null if they have no access to it. */
 export function roleIn(user: Pick<SignedInUser, 'memberships'>, app: string): Role | null {
+  if (isSystemAdmin(user)) return 'admin';
   return user.memberships.find((m) => m.app === app)?.role ?? null;
 }
 

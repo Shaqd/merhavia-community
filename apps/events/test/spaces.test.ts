@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ADULTS, addSpaces, cookieFor, DANA, DISABLED, FAMILIES, FORBIDDEN, INVITED, NOA, NOT_FOUND, resetDatabase, RINA, send, YOSSI } from './helpers';
+import { ADULTS, addSpaces, cookieFor, DANA, DISABLED, FAMILIES, FORBIDDEN, GAL, INVITED, NOA, NOT_FOUND, resetDatabase, RINA, send, YOSSI } from './helpers';
 
 let dana: string;
 let noa: string;
@@ -111,6 +111,7 @@ describe('the guest list', () => {
       { id: YOSSI, displayName: 'יוסי כהן', phoneEnd: '2222', role: 'member', access: 'active' },
       { id: NOA, displayName: 'נועה בר', phoneEnd: '5555', role: 'admin', access: 'active' },
       { id: INVITED, displayName: 'גיל', phoneEnd: '6666', role: null, access: 'invited' },
+      { id: GAL, displayName: 'גל', phoneEnd: '7777', role: null, access: 'active' },
     ];
     expect(await send('GET', `/spaces/${ADULTS}/people`, noa)).toEqual([200, { people }]);
     expect(await send('GET', `/spaces/${ADULTS}/people`, dana)).toEqual([200, { people }]);

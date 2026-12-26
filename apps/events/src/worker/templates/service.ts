@@ -8,13 +8,13 @@ import * as repo from './repository';
 import type { Template, TemplateChanges } from './repository';
 
 // Who can do what with templates (docs/DESIGN.md §6):
-// - The app admin writes and edits the common templates.
+// - System admins write and edit the common templates.
 // - Whoever manages a space edits that space's own, and copies common ones into it.
 // Every copy is detached: changing a template never changes the copies made from it.
 
-/** The common templates, hidden ones included, for the app admin to edit. */
+/** The common templates, hidden ones included, for a system admin to edit. */
 export async function listCommon(db: D1Database, viewer: Viewer): Promise<Result<Template[]>> {
-  return viewer.isAppAdmin ? { ok: true, data: await repo.listCommon(db) } : { ok: false, error: 'forbidden' };
+  return viewer.isSystemAdmin ? { ok: true, data: await repo.listCommon(db) } : { ok: false, error: 'forbidden' };
 }
 
 /** A space's own templates, and the common ones that can be copied into it. */
@@ -33,7 +33,7 @@ export async function listOfSpace(
 }
 
 export async function createCommon(db: D1Database, viewer: Viewer, body: Record<string, unknown>): Promise<Result<Template>> {
-  if (!viewer.isAppAdmin) return { ok: false, error: 'forbidden' };
+  if (!viewer.isSystemAdmin) return { ok: false, error: 'forbidden' };
   const { type } = body;
   if (!isEventType(type)) return { ok: false, error: 'invalid-type' };
   const name = normalizeName(body.name);
@@ -61,7 +61,7 @@ export async function updateTemplate(
   const template = await repo.getTemplate(db, id);
   if (template === null) return { ok: false, error: 'not-found' };
   if (template.spaceId === null) {
-    if (!viewer.isAppAdmin) return { ok: false, error: 'forbidden' };
+    if (!viewer.isSystemAdmin) return { ok: false, error: 'forbidden' };
   } else {
     const space = await managedSpace(db, viewer, template.spaceId);
     if (!space.ok) return space;

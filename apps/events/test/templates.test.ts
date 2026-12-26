@@ -1,8 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ADULTS, addSpaces, cookieFor, DANA, FAMILIES, FORBIDDEN, NOA, NOT_FOUND, resetDatabase, send, YOSSI } from './helpers';
-
-const GAL = 7; // the app admin
+import { ADULTS, addSpaces, cookieFor, DANA, FAMILIES, FORBIDDEN, GAL, NOA, NOT_FOUND, resetDatabase, send, YOSSI } from './helpers';
 
 // Two common templates, one of them hidden, and one of the families' own.
 const PAID = 1;
@@ -24,9 +22,6 @@ beforeEach(async () => {
     "INSERT INTO events_templates (id, space_id, name, type, settings, hidden) VALUES (?, ?, ?, 'shared_bbq', ?, ?)",
   );
   await env.DB.batch([
-    env.DB.prepare("INSERT INTO hub_users (id, display_name, phone, email, status) VALUES (?, 'גל', '+972507777777', 'gal@example.com', 'active')").bind(GAL),
-    env.DB.prepare("INSERT INTO hub_app_memberships (user_id, app, role) VALUES (?, 'events', 'member')").bind(GAL),
-    env.DB.prepare('INSERT INTO events_app_admins (user_id) VALUES (?)').bind(GAL),
     template.bind(PAID, null, 'Paid', JSON.stringify(SETTINGS), 0),
     template.bind(HIDDEN, null, 'Old', JSON.stringify(SETTINGS), 1),
     template.bind(FAMILIES_OWN, FAMILIES, 'Ours', JSON.stringify(SETTINGS), 0),
@@ -51,7 +46,7 @@ async function copy(from: number): Promise<Template> {
 }
 
 describe('common templates', () => {
-  it('are listed, created and edited by the app admin only', async () => {
+  it('are listed, created and edited by system admins only', async () => {
     const [status, body] = await send('GET', '/templates', gal);
     expect([status, (body as { templates: Template[] }).templates.map((t) => [t.id, t.hidden])]).toEqual([
       200,

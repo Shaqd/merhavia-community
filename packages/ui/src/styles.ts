@@ -10,7 +10,7 @@ export const PRIMARY = 'rounded bg-ember px-4 py-2 font-medium text-white disabl
 export const SECONDARY = 'rounded border border-line px-4 py-2 text-sm disabled:opacity-60';
 /** A link in the text, or a button that looks like one. */
 export const LINK = 'underline disabled:opacity-60';
-export const INPUT = 'rounded border border-line px-3 py-2 text-base font-normal';
+export const INPUT = 'rounded border border-line px-3 py-2 text-base font-normal disabled:opacity-60';
 
 /** A box for a list, a form or a table. */
 export const PANEL = 'rounded-lg border border-line bg-panel';
