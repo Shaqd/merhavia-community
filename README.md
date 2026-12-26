@@ -12,8 +12,8 @@ Mobile-first for participants. The UI is in English while it is built and tested
 right-to-left, before launch. Hosted on Cloudflare's free plan.
 
 Status: sign-in, people and backups are done (M1). The event features are being built (M2): event spaces with
-their guest lists, and event templates, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design and
-[docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
+their guest lists, and event templates, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design,
+[docs/SYSTEM.md](docs/SYSTEM.md) for how the code works today and [docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
 
 This is a personal project. It uses no company accounts, keys or cloud projects.
 
@@ -68,5 +68,6 @@ packages/auth/   what every app's Worker shares: session check, cookies, reading
 packages/ui/     what every app's pages share: colours, styles, header, links, calls to the app's API
 packages/paybox/ opens Paybox exports in the browser: decrypts the file and reads its rows
 scripts/         repo checks, e.g. that each app writes only its own tables, and what the apps' scripts share
-docs/            design and deploy notes
+docs/            the design, how the system works today, and deploy notes
+AGENTS.md        instructions for coding agents
 ```
