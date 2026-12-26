@@ -1,5 +1,6 @@
 import { APPS } from '@merhavia/auth';
 import { Hono } from 'hono';
+import { eventRoutes } from './events/routes';
 import { requireEventsAccess, type EventsEnv } from './guard';
 import { health } from './health';
 import { spaceRoutes } from './spaces/routes';
@@ -19,5 +20,6 @@ app.use('*', requireEventsAccess());
 app.get('/me', (c) => c.json(c.var.viewer));
 app.route('/spaces', spaceRoutes);
 app.route('/', templateRoutes);
+app.route('/', eventRoutes);
 
 export default app;

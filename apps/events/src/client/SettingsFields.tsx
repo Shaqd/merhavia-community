@@ -2,6 +2,7 @@ import { MAX_NAME_LENGTH } from '@merhavia/auth';
 import { Field, INPUT, NumberField } from '@merhavia/ui';
 import {
   EVENT_TYPES,
+  MAX_ABOUT_LENGTH,
   MAX_AMOUNT,
   MAX_EXTRA,
   MAX_LOCATION_LENGTH,
@@ -17,6 +18,7 @@ import { texts } from '../shared/texts';
 export type Draft = {
   title: string;
   location: string;
+  about: string;
   price: Price['kind'];
   fixed: string;
   adult: string;
@@ -24,10 +26,11 @@ export type Draft = {
   extras: Record<string, number>;
 };
 
-export function toDraft(type: EventType, { title, location, price, extras }: Settings): Draft {
+export function toDraft(type: EventType, { title, location, about, price, extras }: Settings): Draft {
   return {
     title,
     location,
+    about,
     price: price.kind,
     fixed: price.kind === 'fixed' ? shekels(price.amount) : '',
     adult: price.kind === 'per_person' ? shekels(price.adult) : '',
@@ -37,13 +40,13 @@ export function toDraft(type: EventType, { title, location, price, extras }: Set
   };
 }
 
-export function fromDraft({ title, location, price, fixed, adult, child, extras }: Draft): Settings {
+export function fromDraft({ title, location, about, price, fixed, adult, child, extras }: Draft): Settings {
   const prices: Record<Price['kind'], Price> = {
     free: { kind: 'free' },
     fixed: { kind: 'fixed', amount: agorot(fixed) },
     per_person: { kind: 'per_person', adult: agorot(adult), child: agorot(child) },
   };
-  return { title, location, price: prices[price], extras };
+  return { title, location, about, price: prices[price], extras };
 }
 
 const shekels = (amount: number) => String(amount / 100);
@@ -82,6 +85,16 @@ export function SettingsFields({ type, draft, onChange, titleError, priceError }
           />
         </Field>
       </div>
+      <Field label={texts.settings.about} hint={texts.settings.aboutHint}>
+        <textarea
+          dir="auto"
+          rows={4}
+          maxLength={MAX_ABOUT_LENGTH}
+          value={draft.about}
+          onChange={(e) => set({ about: e.target.value })}
+          className={INPUT}
+        />
+      </Field>
       <div className="grid gap-3 sm:grid-cols-4">
         <div className="sm:col-span-2">
           <Field label={texts.settings.price} error={priceError}>

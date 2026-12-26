@@ -23,6 +23,7 @@ import {
 import { useEffect, useState, type FormEvent } from 'react';
 import { texts } from '../shared/texts';
 import { api, type BackupInfo, type NewLink, type Person, type User } from './api';
+import { appPage, linkUrl } from './next';
 import { errorMessage, fieldErrors, formatPhone } from './ui';
 
 // System admins manage people here (docs/DESIGN.md §5): add someone and send them an invite link on
@@ -276,10 +277,15 @@ function PersonForm({
   );
 }
 
-/** The link to send, with a copy button and a WhatsApp message to the person's number. */
+/**
+ * The link to send, with a copy button and a WhatsApp message to the person's number. It can lead on to a page,
+ * such as the event the person is invited for.
+ */
 function LinkBox({ person, link }: ShownLink) {
   const [copied, setCopied] = useState(false);
-  const url = `${location.origin}/link#${link.token}`;
+  const [leadsTo, setLeadsTo] = useState('');
+  const next = leadsTo.trim() === '' ? null : appPage(leadsTo.trim(), location.origin);
+  const url = linkUrl(link.token, next, location.origin);
   const invite = link.purpose === 'invite';
   const about = invite ? texts.linkBox.invite : texts.linkBox.signIn;
   const message = invite
@@ -290,6 +296,23 @@ function LinkBox({ person, link }: ShownLink) {
   return (
     <div className={`${SUCCESS_PANEL} flex flex-col gap-2 p-4`}>
       <p>{about(person.displayName, link.expiresAt)}</p>
+      <Field
+        label={texts.linkBox.leadsTo}
+        hint={texts.linkBox.leadsToHint}
+        error={leadsTo.trim() !== '' && next === null ? texts.linkBox.leadsNowhere : null}
+      >
+        <input
+          type="text"
+          inputMode="url"
+          dir="ltr"
+          value={leadsTo}
+          onChange={(e) => {
+            setLeadsTo(e.target.value);
+            setCopied(false); // the link just changed
+          }}
+          className={INPUT}
+        />
+      </Field>
       <div className="flex flex-wrap gap-2">
         <input
           readOnly

@@ -23,15 +23,17 @@ import { SignIn } from './SignIn';
 import { errorMessage, useHash } from './ui';
 
 // Pages: / (my account, or sign-in), /admin (people, system admins only), /link#<token> (one-time links).
-// Another app sends people to /?next=<its path> to sign in; they go back there once signed in.
+// Another app sends people to /?next=<its path> to sign in; they go back there once signed in. A one-time
+// link can lead on to a page the same way: /link?next=<path>#<token>.
 export function App() {
   const path = usePath();
   const hash = useHash();
   const session = useLoaded(api.session);
-  const [next] = useState(() => (location.pathname === '/' ? nextPage(location.search, location.origin) : null));
+  const [next] = useState(() => (['/', '/link'].includes(location.pathname) ? nextPage(location.search, location.origin) : null));
   const user = session.data?.user ?? null;
   const signedOut = user === null && session.failure?.error === 'signed-out';
-  const leaving = next !== null && user !== null;
+  // A link is used before leaving, even if someone is already signed in on this device.
+  const leaving = next !== null && user !== null && path !== '/link';
 
   useEffect(() => {
     // replace, not assign: Back from the app shouldn't land on this redirect again.
@@ -47,6 +49,7 @@ export function App() {
         <LinkPage
           key={hash}
           token={hash.slice(1)}
+          next={next}
           onSignedIn={(user) => {
             signedIn(user);
             // Replace the history entry, so the spent token doesn't linger in Back or the address bar.

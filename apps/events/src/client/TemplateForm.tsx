@@ -18,7 +18,7 @@ import { texts } from '../shared/texts';
 import { api, errorMessage, type Template } from './api';
 import { fromDraft, SettingsFields, toDraft } from './SettingsFields';
 
-const NEW: Settings = { title: '', location: '', price: { kind: 'free' }, extras: {} };
+const NEW: Settings = { title: '', location: '', about: '', price: { kind: 'free' }, extras: {} };
 
 const FIELDS = { 'invalid-name': 'name', 'invalid-title': 'title', 'invalid-price': 'price' } as const;
 

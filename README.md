@@ -12,7 +12,7 @@ Mobile-first for participants. The UI is in English while it is built and tested
 right-to-left, before launch. Hosted on Cloudflare's free plan.
 
 Status: sign-in, people and backups are done (M1). The event features are being built (M2): event spaces with
-their guest lists, and event templates, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design,
+their guest lists, event templates, and events, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design,
 [docs/SYSTEM.md](docs/SYSTEM.md) for how the code works today and [docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
 
 This is a personal project. It uses no company accounts, keys or cloud projects.
@@ -41,9 +41,9 @@ printed in the terminal running `npm run dev:hub`, under `[dev email]`.
 `npm run admin:create` (docs/DEPLOY.md) prints a one-time sign-in link without any code.
 
 The Events app uses the hub's sign-in: its **Sign in** button goes to the hub and back.
-As `050-000-0001`, create an event space at `/events`, add people to its guest list, and edit the common
-templates. For a community admin's view, set someone's Events access to Admin on the People page.
-`050-000-0002` is an Events member, who sees a space once they are on its guest list. Take away
+As `050-000-0001`, create an event space at `/events`, add people to its guest list, create an event in it, and edit the
+common templates. For a community admin's view, set someone's Events access to Admin on the People page.
+`050-000-0002` is an Events member, who sees a space's open events once they are on its guest list. Take away
 someone's Events access on the People page to see the app turn them away. Two pages exist in development only:
 `/events/dev/look` shows every shared piece, and `/events/dev/paybox` opens a Paybox export in the browser.
 

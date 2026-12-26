@@ -79,9 +79,18 @@ describe('the nightly backup', () => {
 
   // Last: it drops every table, so a failure here can't take the other tests down with it.
   it('restores into an empty database exactly as it was', async () => {
+    // Two events, the first of which points at the second, which doesn't exist yet when it is restored.
+    const event = env.DB.prepare(
+      `INSERT INTO events_events (id, space_id, type, title, day, location, about, details, from_event_id, created_by, updated_by)
+       VALUES (?1, 1, 'shared_bbq', 'על האש חורף', '2027-01-15', '', 'שורה' || char(10) || 'שורה', '{"price":{"kind":"free"}}', ?2, ?3, ?3)`,
+    );
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO events_spaces (id, name, created_by) VALUES (1, 'על האש מבוגרים', ?)").bind(DANA),
+      event.bind(2, null, DANA),
+      event.bind(1, 2, DANA),
+    ]);
     // Values that are easy to get wrong in SQL, in a test-only table with a trigger and an index.
     await env.DB.batch([
-      env.DB.prepare('INSERT INTO events_events (type, title, starts_at) VALUES (?, ?, ?)').bind('shared_bbq', 'על האש חורף', '2027-01-15T16:00:00Z'),
       env.DB.prepare('CREATE TABLE test_values (id INTEGER PRIMARY KEY, text TEXT, num, data BLOB)'),
       env.DB.prepare('CREATE TABLE test_log (n INTEGER)'),
       env.DB.prepare('CREATE INDEX test_values_text ON test_values (text)'),

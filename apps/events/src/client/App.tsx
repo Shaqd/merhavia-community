@@ -2,9 +2,11 @@ import { APPS } from '@merhavia/auth';
 import { AppHeader, LoadStatus, Page, PageLink, PANEL, PRIMARY, SECONDARY, useLoaded, usePath } from '@merhavia/ui';
 import { texts } from '../shared/texts';
 import { api, errorMessage, type Me } from './api';
+import { EditEvent, NewEvent } from './EventForm';
+import { EventPage } from './EventPage';
+import { EventsPage, PastEvents } from './EventsPage';
 import { HOME } from './paths';
 import { SpacePage } from './SpacePage';
-import { Spaces } from './Spaces';
 import { CommonTemplates, SpaceTemplates } from './Templates';
 
 // Everyone signs in on the hub, whose cookie this app sees too (docs/DESIGN.md §5). This
@@ -69,17 +71,26 @@ function NoAccess({ displayName }: { displayName: string }) {
   );
 }
 
-// Pages: /events (the spaces), /events/spaces/<id>, /events/spaces/<id>/templates and
-// /events/templates (the common ones).
+// Pages, all under /events:
+//   (nothing)                  what is coming up, and an organizer's spaces
+//   /past                      past events
+//   /<id>, /<id>/edit          an event
+//   /spaces/<id>               a space, with /new for a new event in it and /templates
+//   /templates                 the common templates
 function CurrentPage({ me }: { me: Me }) {
   const path = usePath().slice(HOME.length).replace(/\/$/, '');
-  const [, spaceId, spaceTemplates] = /^\/spaces\/(\d+)(\/templates)?$/.exec(path) ?? [];
-
-  if (path === '') return <Spaces me={me} />;
+  if (path === '') return <EventsPage me={me} />;
+  if (path === '/past') return <PastEvents />;
   if (path === '/templates') return <CommonTemplates />;
-  if (spaceId && spaceTemplates) return <SpaceTemplates key={spaceId} spaceId={Number(spaceId)} />;
-  // Keyed by the id, so going from one space to another starts afresh.
+
+  // Keyed by the id, so going from one event or space to another starts afresh.
+  const [, eventId, edit] = /^\/(\d+)(\/edit)?$/.exec(path) ?? [];
+  if (eventId) return edit ? <EditEvent key={eventId} id={Number(eventId)} /> : <EventPage key={eventId} id={Number(eventId)} />;
+  const [, spaceId, part] = /^\/spaces\/(\d+)(\/new|\/templates)?$/.exec(path) ?? [];
+  if (spaceId && part === '/new') return <NewEvent key={spaceId} spaceId={Number(spaceId)} />;
+  if (spaceId && part === '/templates') return <SpaceTemplates key={spaceId} spaceId={Number(spaceId)} />;
   if (spaceId) return <SpacePage key={spaceId} id={Number(spaceId)} me={me} />;
+
   return (
     <Page title={texts.notFound.title}>
       <PageLink to={HOME} className={`${SECONDARY} self-start`}>

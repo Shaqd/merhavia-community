@@ -46,9 +46,9 @@ describe('the guard', () => {
   it('covers every API route but the health check', async () => {
     expect((await get('/health')).status).toBe(200);
     // A route that doesn't exist is still refused first, so no future route can slip past.
-    expect((await get('/events')).status).toBe(401);
-    expect((await get('/events', await cookieFor(RINA))).status).toBe(403);
-    expect((await get('/events', await cookieFor(YOSSI))).status).toBe(404);
+    expect((await get('/no-such-route')).status).toBe(401);
+    expect((await get('/no-such-route', await cookieFor(RINA))).status).toBe(403);
+    expect((await get('/no-such-route', await cookieFor(YOSSI))).status).toBe(404);
   });
 
   it('refuses writes that are not JSON, so other sites cannot post forms here', async () => {

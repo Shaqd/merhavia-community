@@ -1,16 +1,28 @@
 import { APPS, type AppId } from '@merhavia/auth';
 
-/**
- * The app page that sent someone to the hub to sign in (`/?next=/events/12`), if it is a page of
- * one of the other apps here. Anything else is ignored, so the hub can't be used to bounce people
- * to a site that isn't ours (an "open redirect"). `origin` is the hub's own.
- */
-export function nextPage(search: string, origin: string): { path: string; app: AppId } | null {
+/** A page of one of the apps other than the hub. */
+export type AppPage = { path: string; app: AppId };
+
+/** Where to send someone once they are signed in: `/?next=/events/12`, or the same on a one-time link. */
+export function nextPage(search: string, origin: string): AppPage | null {
   const next = new URLSearchParams(search).get('next');
-  if (next === null) return null;
+  return next === null ? null : appPage(next, origin);
+}
+
+/** The address of a one-time link, which leads on to `next` if there is one. */
+export function linkUrl(token: string, next: AppPage | null, origin: string): string {
+  return `${origin}/link${next ? `?next=${encodeURIComponent(next.path)}` : ''}#${token}`;
+}
+
+/**
+ * The page at this address, if it is a page of one of the other apps here. Anything else is ignored, so
+ * the hub can't be used to bounce people to a site that isn't ours (an "open redirect"). `origin` is the
+ * hub's own.
+ */
+export function appPage(address: string, origin: string): AppPage | null {
   let url: URL;
   try {
-    url = new URL(next, origin);
+    url = new URL(address, origin);
   } catch {
     return null;
   }

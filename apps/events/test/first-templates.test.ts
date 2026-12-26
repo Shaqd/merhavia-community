@@ -1,6 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
-import { isEventType } from '../src/shared/settings';
+import { isEventType, storedSettings } from '../src/shared/settings';
 import { parseSettings } from '../src/worker/settings';
 
 // A migration adds the first common templates as plain JSON, which nothing checks as it goes in. This
@@ -13,7 +13,7 @@ it('the first common templates have settings the app itself would save', async (
   }>();
   expect(results.map((t) => t.name)).toEqual(['Shared BBQ, price per person', 'Shared BBQ, fixed price', 'Bring-your-own BBQ']);
   for (const { type, settings } of results) {
-    const data: unknown = JSON.parse(settings);
+    const data = storedSettings(settings);
     expect(isEventType(type) && parseSettings(type, data)).toEqual({ ok: true, data });
   }
 });

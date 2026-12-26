@@ -9,8 +9,13 @@ const STATUS = {
   'invalid-title': 400,
   'invalid-price': 400,
   'invalid-settings': 400,
+  'invalid-day': 400,
+  'invalid-time': 400,
+  'invalid-register-by': 400,
   forbidden: 403,
   'not-found': 404,
+  'invalid-status': 409, // the event can't go from the status it has to this one
+  'event-over': 409, // closed or cancelled, so it has to be reopened first
 } as const;
 
 export type ErrorCode = keyof typeof STATUS;

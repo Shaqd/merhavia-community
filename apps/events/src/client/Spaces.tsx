@@ -5,33 +5,30 @@ import {
   ErrorText,
   Field,
   formErrors,
+  HEADING,
   HINT,
   INPUT,
-  LoadStatus,
   navigate,
-  Page,
   PageLink,
   PANEL,
   PANEL_LINK,
-  PRIMARY,
-  useLoaded,
+  SECONDARY,
   type Failure,
 } from '@merhavia/ui';
 import { useState, type FormEvent } from 'react';
 import { texts } from '../shared/texts';
-import { api, errorMessage, type Me } from './api';
+import { api, errorMessage, type Me, type Space } from './api';
 import { spacePath } from './paths';
 
-/** The app's main page: the spaces this person can see. Community admins see all of them. */
-export function Spaces({ me }: { me: Me }) {
-  const loaded = useLoaded(api.spaces);
-  const spaces = loaded.data?.spaces;
-
+/** For organizers, the spaces they manage: every space for a community admin, who can also create one. */
+export function YourSpaces({ spaces, me }: { spaces: Space[]; me: Me }) {
+  if (spaces.length === 0 && !me.isCommunityAdmin) return null;
   return (
-    <Page title={texts.spaces.title}>
-      <LoadStatus loaded={loaded} message={errorMessage} />
-      {spaces?.length === 0 && <Empty text={me.isCommunityAdmin ? texts.spaces.noneForAdmin : texts.spaces.none} />}
-      {spaces && spaces.length > 0 && (
+    <section className="mt-4 flex flex-col gap-3">
+      <h2 className={HEADING}>{texts.spaces.title}</h2>
+      {spaces.length === 0 ? (
+        <Empty text={texts.spaces.noneForAdmin} />
+      ) : (
         <ul className="flex flex-col gap-2">
           {[...spaces].sort((a, b) => byHebrewName(a.name, b.name)).map((space) => (
             <li key={space.id}>
@@ -45,8 +42,8 @@ export function Spaces({ me }: { me: Me }) {
           ))}
         </ul>
       )}
-      {me.isCommunityAdmin && spaces && <NewSpace />}
-    </Page>
+      {me.isCommunityAdmin && <NewSpace />}
+    </section>
   );
 }
 
@@ -82,7 +79,7 @@ function NewSpace() {
         />
       </Field>
       <ErrorText text={errors.rest} />
-      <button type="submit" disabled={busy} className={`${PRIMARY} self-start`}>
+      <button type="submit" disabled={busy} className={`${SECONDARY} self-start`}>
         {busy ? texts.spaces.creating : texts.spaces.create}
       </button>
     </form>

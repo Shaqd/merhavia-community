@@ -11,9 +11,9 @@ it, part-time, and merges every change.
 3. [docs/DEPLOY.md](docs/DEPLOY.md): how it is deployed, set up and restored. [README.md](README.md): how to run it.
 
 ## Where the work stands (2026-12-27)
-M0 and M1 are done. Of M2, steps 1 to 5 are done: event spaces, templates, the shared look, system admins and the
-groundwork for the pages. **Next is step 6, events** (DESIGN §13 and §6), then step 7, Hebrew. Keep this section and
-DESIGN §13 up to date in every PR that finishes a step.
+M0 and M1 are done. Of M2, steps 1 to 6 are done: event spaces, templates, the shared look, system admins, the
+groundwork for the pages, and events. **Next is step 7, Hebrew** (DESIGN §13 and §4), then step 8, registration. Keep this
+section and DESIGN §13 up to date in every PR that finishes a step.
 
 ## Commands
 Node 24. Setup and the local sign-in are in the README.

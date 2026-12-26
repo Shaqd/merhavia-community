@@ -1,7 +1,9 @@
 import {
+  commonTexts,
   ErrorText,
   Field,
   INPUT,
+  LINK,
   Loading,
   LoadStatus,
   Page,
@@ -16,6 +18,7 @@ import {
 import { useState, type FormEvent } from 'react';
 import { texts } from '../shared/texts';
 import { api, type User } from './api';
+import type { AppPage } from './next';
 import { CodeField, errorMessage, fieldErrors } from './ui';
 
 // The page a one-time link opens: /link#<token>. The token sits in the URL fragment, which browsers
@@ -25,7 +28,14 @@ import { CodeField, errorMessage, fieldErrors } from './ui';
 
 type Step = { kind: 'invalid' } | { kind: 'sign-in' } | { kind: 'email' } | { kind: 'code'; email: string };
 
-export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (user: User) => void }) {
+type LinkPageProps = {
+  token: string;
+  /** Where the link leads once it is used. The app goes there after onSignedIn. */
+  next: AppPage | null;
+  onSignedIn: (user: User) => void;
+};
+
+export function LinkPage({ token, next, onSignedIn }: LinkPageProps) {
   const link = useLoaded(() => api.checkLink(token));
   // Where the person got to since the link was checked.
   const [laterStep, setStep] = useState<Step | null>(null);
@@ -69,7 +79,15 @@ export function LinkPage({ token, onSignedIn }: { token: string; onSignedIn: (us
   if (laterStep?.kind === 'invalid' || link.failure?.error === 'link-invalid') {
     return (
       <Page title={texts.link.invalidTitle}>
-        <p className={`${PANEL} p-4`}>{texts.errors['link-invalid']}</p>
+        <div className={`${PANEL} flex flex-col items-start gap-1 p-4`}>
+          <p>{texts.errors['link-invalid']}</p>
+          {/* People open the same message again after they have joined. */}
+          {next && (
+            <a href={next.path} className={`${LINK} inline-flex min-h-11 items-center`}>
+              {texts.link.alreadyJoined(commonTexts.apps[next.app])}
+            </a>
+          )}
+        </div>
       </Page>
     );
   }
