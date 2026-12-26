@@ -11,9 +11,9 @@ it, part-time, and merges every change.
 3. [docs/DEPLOY.md](docs/DEPLOY.md): how it is deployed, set up and restored. [README.md](README.md): how to run it.
 
 ## Where the work stands (2026-12-27)
-M0 and M1 are done. Of M2, steps 1 to 6 are done: event spaces, templates, the shared look, system admins, the
-groundwork for the pages, and events. **Next is step 7, Hebrew** (DESIGN §13 and §4), then step 8, registration. Keep this
-section and DESIGN §13 up to date in every PR that finishes a step.
+M0 and M1 are done. Of M2, steps 1 to 7 are done: event spaces, templates, the shared look, system admins, the
+groundwork for the pages, events, and Hebrew. **Next is step 8, registration** (DESIGN §13 and §6). Keep this section and
+DESIGN §13 up to date in every PR that finishes a step.
 
 ## Commands
 Node 24. Setup and the local sign-in are in the README.
@@ -36,7 +36,8 @@ Run that before every PR: CI runs the same. The parts don't depend on each other
   person may not see answers as if it didn't exist.
 - **Every write is a JSON request,** even an empty one (`{}`). That is what blocks forms on other sites.
 - **Pages take colours and shared pieces from `packages/ui`,** and their words from the app's `src/shared/texts.ts`. Lint
-  refuses a page's own. Layout uses start and end, never left and right, because the pages move to Hebrew.
+  refuses a page's own. Layout uses start and end, never left and right, because the pages read from
+  right to left.
 - **Free plan:** 10 ms of CPU for each request, 50 database queries for each request, and no payment card on the
   account. Heavy work belongs in the browser.
 - **No service, package or cost is added** without the owner's agreement.
@@ -57,7 +58,8 @@ Run that before every PR: CI runs the same. The parts don't depend on each other
 - **Don't reopen a decision in DESIGN.md quietly.** If one looks wrong, say why, say what would be lost, and let the
   owner choose. Then write the change into DESIGN.md with its date.
 - **Write to the owner in plain English:** short, the outcome first, no jargon. Recommend one option.
-- **The texts people see** are in English until step 7, when the owner reads every Hebrew text.
+- **The texts people see** are in Hebrew, with the words and rules of DESIGN §4. Show the owner every new one, with its
+  English meaning.
 - **Every bug fix or rule comes with a test that fails without it.** For access rules, test each role.
 - **Check pages in a real browser** before calling them done: a phone size for members, a PC size for admins.
 - **Simple, readable code** with explicit types. Comments say why, not what. Match the style around it, and don't

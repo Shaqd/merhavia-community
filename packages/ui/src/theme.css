@@ -43,6 +43,12 @@
     outline-offset: 2px;
   }
 
+  /* Every field starts under its label: also a phone number, which is written left to right, and an empty field
+     that follows the direction of what is typed. */
+  [dir='rtl'] :is(input, textarea) {
+    text-align: right;
+  }
+
   /* A field has a border already, and shows this on a tap or click too. */
   :is(input:not([type='checkbox']), select):focus-visible {
     outline-width: 2px;

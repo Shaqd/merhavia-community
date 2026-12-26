@@ -13,6 +13,13 @@ export class MailUnavailableError extends Error {}
 const RESEND_EMAILS = 'https://api.resend.com/emails';
 const RESEND_TIMEOUT_MS = 10_000;
 
+/** The text as a page that reads from the right: many mail apps show plain text from the left, even in Hebrew. */
+function rightToLeft(text: string): string {
+  const escaped = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
+  const paragraphs = escaped.split('\n\n').map((paragraph) => `<p>${paragraph}</p>`);
+  return `<div dir="rtl" lang="he">${paragraphs.join('')}</div>`;
+}
+
 /** Sends through Resend (https://resend.com/docs/api-reference/emails/send-email). */
 export function resendMailer(apiKey: string, from: string): Mailer {
   return {
@@ -27,7 +34,7 @@ export function resendMailer(apiKey: string, from: string): Mailer {
             // Resend refuses requests without a User-Agent, and Workers don't add one.
             'user-agent': 'community-hub/1.0',
           },
-          body: JSON.stringify({ from, to, subject, text }),
+          body: JSON.stringify({ from, to, subject, text, html: rightToLeft(text) }),
           signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
         });
       } catch (error) {

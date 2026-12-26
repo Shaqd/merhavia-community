@@ -32,7 +32,7 @@ describe('accepting an invite', () => {
     const sent = await inviteCode(token, '  Rina@Example.COM ');
     expect([sent.status, await sent.json()]).toEqual([200, { email: 'rina@example.com' }]);
     expect(mail.sent).toHaveLength(1);
-    expect(mail.sent[0]).toMatchObject({ to: 'rina@example.com', subject: expect.stringContaining('confirm your email') });
+    expect(mail.sent[0]).toMatchObject({ to: 'rina@example.com', subject: expect.stringContaining('לאישור כתובת המייל') });
 
     const res = await accept(token, lastCode());
     expect(res.status).toBe(200);

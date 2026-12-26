@@ -276,7 +276,6 @@ The design was changed on 2026-12-26 and the code hasn't caught up. The step tha
 
 | Today | The design | Step |
 |---|---|---|
-| Texts, money and dates are in English, left to right | Hebrew, right to left | M2, 7 |
 | Members don't see past events | They see those they registered for | M2, 8 |
 | Settings have no items, and nothing on what members see | Both | M2, 8 and 10 |
 | Space admins see the last 4 digits of a phone number | The full number, for people in their space | M2, 8 |

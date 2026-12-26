@@ -10,7 +10,7 @@ export function EventList({ events, showSpace = false }: { events: SpaceEvent[];
       {events.map((event) => (
         <li key={event.id}>
           <PageLink to={eventPath(event.id)} className={PANEL_LINK}>
-            {/* items-start, so that a Hebrew title starts where the English line under it does. */}
+            {/* items-start, so that an English title starts where the Hebrew line under it does. */}
             <span className="flex min-w-0 flex-col items-start">
               <bdi className="font-medium">{event.settings.title}</bdi>
               <span>{texts.events.when(event.day, event.time)}</span>

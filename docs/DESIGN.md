@@ -27,7 +27,7 @@ tournaments) later.
 | Cost | Target ~$15–20/year; acceptable ceiling $100–200/year if something is clearly worth it |
 | Upkeep | Volunteer project: no servers to patch, no databases that pause |
 | Usage | Dozens of requests in the busy week before an event, near zero otherwise |
-| Language | English UI until the registration part of M2, then Hebrew, right-to-left: members start using the pages there, and they are Hebrew speakers (owner's choice, 2026-12-26; it was "before launch"). The landing page is already in Hebrew. Each app's texts sit in one file (§4), and layout uses logical CSS properties (start/end), so the switch changes text, not layout. Data stays as entered: Hebrew names, and Paybox's Hebrew columns. Code identifiers in English |
+| Language | Hebrew, right-to-left, since step 7 of M2: members start using the pages at registration, and they are Hebrew speakers (owner's choice, 2026-12-26; it was "before launch"). The landing page is already in Hebrew. Each app's texts sit in one file (§4), and layout uses logical CSS properties (start/end), so the switch changes text, not layout. Data stays as entered: Hebrew names, and Paybox's Hebrew columns. Code identifiers in English |
 | Devices | Participants on phones; admins mostly on a PC. The shopping list and the Paybox import work on a phone too |
 | Data | Internal only, nothing sensitive: names, phone numbers, emails, amounts |
 | Access | Everyone registered for an event is a known person with a phone number, on the space's guest list. No guests, no free-text names. An organizer can register someone who was added but never joined the site (2026-12-26). One registration can cover a couple or a family, as a number of people (§6) |
@@ -110,7 +110,7 @@ tournaments) later.
 
 | Layer | Choice |
 |---|---|
-| Frontend | React + TypeScript + Vite + Tailwind, logical CSS properties; `dir="ltr"` for now, `dir="rtl"` with Hebrew |
+| Frontend | React + TypeScript + Vite + Tailwind, logical CSS properties, `dir="rtl"` |
 | Texts | One file per app, no translation library. An English version isn't planned; one file leaves room for a library later (2026-12-26) |
 | Backend | TypeScript on Cloudflare Workers (not Node.js: request-scoped functions, `nodejs_compat` for common Node APIs) |
 | Routing | Hono |
@@ -143,7 +143,7 @@ page gets it:
   event, cancel a paid registration, remove an expense, start a new payment cycle), with buttons that say what they do.
   Everyday actions happen at once and show "Done. Undo".
 - **One shared piece each** for loading, for a failure with "try again", and for an empty page that says what to do next.
-- **One place writes money, dates and counts,** ready for Hebrew. The back arrow turns with the language.
+- **One place writes money, dates and counts,** in Hebrew. The back arrow turns with the language.
 - **A plus-and-minus control** for the numbers of adults and children.
 - **Named colours** for danger, success and waiting, beside the seven.
 - **One header on every page:** the way home, and the person's name with sign-out under it. The system admin's tools,
@@ -152,7 +152,7 @@ page gets it:
 Left for the graphic design: the colour values, the font, icons, logo, pictures and dark mode.
 
 ### The words people see (decided 2026-12-26)
-The design and the code keep their own names. From the switch to Hebrew on, the pages say:
+The design and the code keep their own names. The pages say:
 
 | In the design | Shown as | In English |
 |---|---|---|
@@ -165,6 +165,10 @@ The design and the code keep their own names. From the switch to Hebrew on, the 
 | Hidden template | בארכיון | archived |
 | Common templates | תבניות בסיס | starter templates |
 | Closed event | סוכם | wrapped up |
+| The hub | קהילת מרחביה on its header, החשבון שלי for its main page | Merhavia Community, my account |
+| The Events app | אירועים | events |
+| An app, in general | אזור | area |
+| A fixed price for each registration | מחיר קבוע למשפחה | fixed price per family |
 
 Three rules for every other text:
 - Write to "you" in the plural (נרשמתם, מגיעים).
@@ -242,7 +246,8 @@ Three rules for every other text:
   unsent code stops working and the reason goes to the hub's logs. On an invite, the person is told email isn't
   working and to ask an admin for a sign-in link. The sign-in page has already answered by then, so it says so only
   when that is known beforehand and true for every number, e.g. when the day's codes are used up. Nothing receives mail
-  at the domain, so replies bounce.
+  at the domain, so replies bounce. The emails are in Hebrew, but the sender's name stays "Merhavia Community": Resend
+  refuses some names, which would stop every sign-in, so try a Hebrew one before switching.
 - **Deliverability.** SPF, DKIM and DMARC are set up on the domain (docs/DEPLOY.md), and the code
   screen says "check your spam folder".
 - **No passwords,** so no password hashing and no CPU-limit concern.
@@ -892,7 +897,8 @@ design). Each step builds on the ones before it, and is one PR unless it says ot
 6. **Events, done:** the main page of upcoming events, "New event" with "Start from", the day, time, "register by" date
    and "about" text, then opening, closing and cancelling, and the Past sections. Links that lead back to an event after
    sign-in or an invite. Dropped `events_app_admins`.
-7. **Hebrew:** the texts and the page direction, with the owner reading every text (§4).
+7. **Hebrew, done:** every text and email, dates and money, and the page direction (§4). The owner approved the texts
+   (2026-12-27).
 8. **Registration:** a household's adults and children and what it owes, organizers registering others, who's
    coming, phone numbers, Share, Remind and the calendar link. The two switches for what members see.
 9. **Payments,** in two PRs: first entries by hand, "I've paid", fixes and the log; then a space's payment setting and
@@ -933,7 +939,6 @@ One command that starts both development servers would be nice to have.
 - **AI review on PRs:** a Claude review step, a public repo with free tools, or none. Parked.
 - **"Start over from the file" and undoing a whole Paybox import.** Parked by the owner (2026-12-26): both erase
   things, so they would need a double approval, and what that means is open too (two admins, or one confirming twice).
-- **Hebrew names** for the hub and the apps, at the switch to Hebrew.
 - **The graphic design:** logo, icons and pictures. Later (owner's choice, 2026-12-23); §4 keeps it easy to add.
 - **If a second community becomes real:** whether a person is one record for all of them, who stands above the
   communities, and how to restore one of them alone.
