@@ -1,7 +1,7 @@
 import { APPS, type Role } from '@merhavia/auth';
 import { apiCaller, failureText, type Failure } from '@merhavia/ui';
-import type { EventDates, EventSource, EventStatus, SpaceEvent } from '../shared/events';
-import type { EventType, Settings } from '../shared/settings';
+import type { Access, EventDates, EventDetails, EventSource, EventStatus, SpaceEvent } from '../shared/events';
+import type { EventType, Household, Settings } from '../shared/settings';
 import { texts } from '../shared/texts';
 
 // Calls to the Events app's own API.
@@ -16,9 +16,11 @@ export type Space = { id: number; name: string; canManage: boolean; guests?: num
 export type SpacePerson = {
   id: number;
   displayName: string;
+  /** Null for those who aren't on the list. */
+  phone: string | null;
   phoneEnd: string;
   role: Role | null;
-  access: 'active' | 'invited' | 'none';
+  access: Access;
 };
 
 /** `defaults` are the settings it was copied with; null if it isn't a copy. */
@@ -42,7 +44,7 @@ export const api = {
   /** What is coming up in every space this person is in, soonest first. */
   events: () => call<{ events: SpaceEvent[] }>('GET', '/events'),
   pastEvents: () => call<{ events: SpaceEvent[] }>('GET', '/events/past'),
-  event: (id: number) => call<{ event: SpaceEvent }>('GET', `/events/${id}`),
+  event: (id: number) => call<EventDetails>('GET', `/events/${id}`),
   spaceEvents: (spaceId: number) => call<{ upcoming: SpaceEvent[]; past: SpaceEvent[] }>('GET', `/spaces/${spaceId}/events`),
   newEventChoices: (spaceId: number) => call<NewEventChoices>('GET', `/spaces/${spaceId}/new-event`),
   createEvent: (spaceId: number, from: EventSource, dates: EventDates, settings: Settings) =>
@@ -50,6 +52,12 @@ export const api = {
   updateEvent: (id: number, dates: EventDates, settings: Settings) =>
     call<{ event: SpaceEvent }>('PATCH', `/events/${id}`, { ...dates, settings }),
   setEventStatus: (id: number, status: EventStatus) => call<{ event: SpaceEvent }>('PUT', `/events/${id}/status`, { status }),
+
+  /** Registers someone, changes how many are coming with them, or registers them again after they cancelled. */
+  register: (eventId: number, userId: number, { adults, children }: Household) =>
+    call<EventDetails>('PUT', `/events/${eventId}/registrations/${userId}`, { adults, children }),
+  cancelRegistration: (eventId: number, userId: number) =>
+    call<EventDetails>('DELETE', `/events/${eventId}/registrations/${userId}`, {}),
 
   spaces: () => call<{ spaces: Space[] }>('GET', '/spaces'),
   createSpace: (name: string) => call<{ space: Space }>('POST', '/spaces', { name }),

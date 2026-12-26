@@ -50,12 +50,6 @@ export function CodeField({ value, error, onChange }: { value: string; error: st
   );
 }
 
-/** Shows a stored number (+972501234567) the way people write it: 050-123-4567. */
-export function formatPhone(e164: string): string {
-  const local = /^\+972(\d{2})(\d{3})(\d{4})$/.exec(e164);
-  return local ? `0${local[1]}-${local[2]}-${local[3]}` : e164;
-}
-
 /**
  * The URL fragment. Opening another /link#<token> in the same tab changes only the fragment, which
  * reloads nothing, so pages that read it must follow it.

@@ -1,8 +1,9 @@
 import { normalizeName, type Role } from '@merhavia/auth';
+import type { Access } from '../../shared/events';
 import type { Viewer } from '../guard';
 import type { Result } from '../http';
 import * as repo from './repository';
-import type { SpacePerson, SpaceRow } from './repository';
+import type { PersonRow, SpaceRow } from './repository';
 
 // Who can do what with a space (docs/DESIGN.md §6):
 // - Community admins see every space, create and rename spaces, and appoint space admins.
@@ -12,6 +13,16 @@ import type { SpacePerson, SpaceRow } from './repository';
 
 /** A space as one viewer sees it. The number of guests is left out for those who can't manage it. */
 export type Space = { id: number; name: string; canManage: boolean; guests?: number };
+
+/** Someone on the guest list, or who could be added to it (`role` is null). Only the first have their number shown. */
+export type SpacePerson = {
+  id: number;
+  displayName: string;
+  phone: string | null;
+  phoneEnd: string; // the last 4 digits, to tell apart two people with the same name
+  role: Role | null;
+  access: Access;
+};
 
 export async function listSpaces(db: D1Database, viewer: Viewer): Promise<Space[]> {
   const rows = viewer.isCommunityAdmin ? await repo.listAllSpaces(db, viewer.id) : await repo.listSpacesOf(db, viewer.id);
@@ -46,7 +57,7 @@ export async function renameSpace(db: D1Database, viewer: Viewer, spaceId: numbe
 /** The guest list, and the people who could be added to it: those with access to the Events app. */
 export async function listPeople(db: D1Database, viewer: Viewer, spaceId: number): Promise<Result<SpacePerson[]>> {
   const space = await managedSpace(db, viewer, spaceId);
-  return space.ok ? { ok: true, data: await repo.listPeople(db, spaceId) } : space;
+  return space.ok ? { ok: true, data: (await repo.listPeople(db, spaceId)).map(forOrganizers) } : space;
 }
 
 /**
@@ -67,7 +78,7 @@ export async function setRole(
   if (person === null) return { ok: false, error: 'not-found' };
   if (!viewer.isCommunityAdmin && (role === 'admin' || person.role === 'admin')) return { ok: false, error: 'forbidden' };
   await repo.setRole(db, spaceId, userId, role);
-  return { ok: true, data: { ...person, role } };
+  return { ok: true, data: forOrganizers({ ...person, role }) };
 }
 
 /** The space, if this viewer may manage it. */
@@ -85,6 +96,10 @@ function seenBy(viewer: Viewer, space: SpaceRow): Space {
   const { id, name, guests } = space;
   const canManage = roleFor(viewer, space) === 'admin';
   return canManage ? { id, name, canManage, guests } : { id, name, canManage };
+}
+
+function forOrganizers({ phone, ...person }: PersonRow): SpacePerson {
+  return { ...person, phone: person.role === null ? null : phone, phoneEnd: phone.slice(-4) };
 }
 
 function isRoleOrNull(value: unknown): value is Role | null {

@@ -11,7 +11,7 @@ Small web apps for the Merhavia community, on one address (`merhavia.tomoni.co.i
 Mobile-first for participants. The pages are in Hebrew, right to left. Hosted on Cloudflare's free plan.
 
 Status: sign-in, people and backups are done (M1). The event features are being built (M2): event spaces with
-their guest lists, event templates, and events, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design,
+their guest lists, event templates, events, and registration, so far. See [docs/DESIGN.md](docs/DESIGN.md) for the design,
 [docs/SYSTEM.md](docs/SYSTEM.md) for how the code works today and [docs/DEPLOY.md](docs/DEPLOY.md) for deploying.
 
 This is a personal project. It uses no company accounts, keys or cloud projects.

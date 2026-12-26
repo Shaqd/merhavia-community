@@ -2,21 +2,12 @@
 // tables, which this app only reads.
 
 import type { Role } from '@merhavia/auth';
+import type { Access } from '../../shared/events';
 
 export type SpaceRow = { id: number; name: string; role: Role | null; guests: number };
 
-/**
- * Someone on a space's guest list (`role` is set) or who could be added to it (`role` is null).
- * `access` says whether they can open the Events app: 'invited' people haven't signed up yet, and
- * 'none' means that the hub took their access away or disabled them.
- */
-export type SpacePerson = {
-  id: number;
-  displayName: string;
-  phoneEnd: string; // the last 4 digits, to tell apart two people with the same name
-  role: Role | null;
-  access: 'active' | 'invited' | 'none';
-};
+/** Someone on a space's guest list (`role` is set) or who could be added to it (`role` is null). */
+export type PersonRow = { id: number; displayName: string; phone: string; role: Role | null; access: Access };
 
 // With the viewer's own role in the space: null when they aren't on its guest list.
 const SPACE = `
@@ -47,24 +38,26 @@ export async function setSpaceName(db: D1Database, spaceId: number, name: string
   await db.prepare('UPDATE events_spaces SET name = ? WHERE id = ?').bind(name, spaceId).run();
 }
 
-// The guest list, plus everyone else who has access to the Events app: whoever was given it, and system
-// admins (the same rule as roleIn in packages/auth).
+/** The Access of the person `u`: whoever was given it has it, and system admins (the same rule as roleIn in packages/auth). */
+export const ACCESS = `
+  CASE WHEN u.status <> 'disabled' AND EXISTS (
+    SELECT 1 FROM hub_app_memberships a
+     WHERE a.user_id = u.id AND (a.app = 'events' OR (a.app = 'hub' AND a.role = 'admin'))
+  ) THEN u.status ELSE 'none' END`;
+
+// The guest list, plus everyone else who has access to the Events app.
 const PERSON = `
-  SELECT u.id, u.display_name AS displayName, substr(u.phone, -4) AS phoneEnd, m.role,
-         CASE WHEN u.status <> 'disabled' AND EXISTS (
-           SELECT 1 FROM hub_app_memberships a
-            WHERE a.user_id = u.id AND (a.app = 'events' OR (a.app = 'hub' AND a.role = 'admin'))
-         ) THEN u.status ELSE 'none' END AS access
+  SELECT u.id, u.display_name AS displayName, u.phone, m.role, ${ACCESS} AS access
     FROM hub_users u
     LEFT JOIN events_space_members m ON m.user_id = u.id AND m.space_id = ?
    WHERE (m.role IS NOT NULL OR access <> 'none')`;
 
-export async function listPeople(db: D1Database, spaceId: number): Promise<SpacePerson[]> {
-  return (await db.prepare(`${PERSON} ORDER BY u.id`).bind(spaceId).all<SpacePerson>()).results;
+export async function listPeople(db: D1Database, spaceId: number): Promise<PersonRow[]> {
+  return (await db.prepare(`${PERSON} ORDER BY u.id`).bind(spaceId).all<PersonRow>()).results;
 }
 
-export function getPerson(db: D1Database, spaceId: number, userId: number): Promise<SpacePerson | null> {
-  return db.prepare(`${PERSON} AND u.id = ?`).bind(spaceId, userId).first<SpacePerson>();
+export function getPerson(db: D1Database, spaceId: number, userId: number): Promise<PersonRow | null> {
+  return db.prepare(`${PERSON} AND u.id = ?`).bind(spaceId, userId).first<PersonRow>();
 }
 
 /** Puts a person on the guest list with this role, or takes them off it when `role` is null. */

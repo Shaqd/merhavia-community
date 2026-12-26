@@ -137,6 +137,7 @@ function EditEventForm({ event }: { event: SpaceEvent }) {
       form={form}
       onChange={setForm}
       submit={{ label: texts.form.save, busy: texts.form.saving }}
+      priceHint={event.status === 'open' ? texts.eventForm.priceHint : undefined}
       send={(dates, settings) => api.updateEvent(event.id, dates, settings)}
       cancelTo={eventPath(event.id)}
     />
@@ -157,6 +158,7 @@ type EventFormProps = {
   onChange: (form: Form) => void;
   /** The first day that can be picked. */
   firstDay?: string;
+  priceHint?: string;
   submit: { label: string; busy: string; hint?: string };
   send: (dates: EventDates, settings: Settings) => Promise<Result<{ event: SpaceEvent }>>;
   cancelTo: string;
@@ -164,7 +166,7 @@ type EventFormProps = {
   children?: ReactNode;
 };
 
-function EventForm({ type, form, onChange, firstDay, submit, send, cancelTo, children }: EventFormProps) {
+function EventForm({ type, form, onChange, firstDay, priceHint, submit, send, cancelTo, children }: EventFormProps) {
   const { dates, draft } = form;
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -218,6 +220,7 @@ function EventForm({ type, form, onChange, firstDay, submit, send, cancelTo, chi
         onChange={(changed) => onChange({ ...form, draft: changed })}
         titleError={errors.on('title')}
         priceError={errors.on('price')}
+        priceHint={priceHint}
       />
       <ErrorText text={errors.rest} />
       <div className="flex flex-wrap gap-2">

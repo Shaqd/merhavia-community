@@ -5,6 +5,7 @@ import {
   hashToken,
   isoSeconds,
   israelDay,
+  israelMoment,
   isAppId,
   isSessionToken,
   isSystemAdmin,
@@ -91,4 +92,13 @@ it('knows what day it is in Israel, in winter and in summer', () => {
   expect(israelDay(new Date('2027-01-14T22:00:00Z'))).toBe('2027-01-15');
   expect(israelDay(new Date('2027-07-01T20:59:59Z'))).toBe('2027-07-01');
   expect(israelDay(new Date('2027-07-01T21:00:00Z'))).toBe('2027-07-02');
+});
+
+it('knows which moment a time in Israel is, in winter, in summer and on the days the clocks change', () => {
+  const at = (day: string, time: string) => israelMoment(day, time).toISOString();
+  expect(at('2027-01-15', '18:30')).toBe('2027-01-15T16:30:00.000Z');
+  expect(at('2027-07-01', '18:30')).toBe('2027-07-01T15:30:00.000Z');
+  // Summer time starts on Friday 26 March 2027 at 02:00, and ends on Sunday 31 October at 02:00.
+  expect([at('2027-03-26', '01:30'), at('2027-03-26', '03:30')]).toEqual(['2027-03-25T23:30:00.000Z', '2027-03-26T00:30:00.000Z']);
+  expect([at('2027-10-31', '00:30'), at('2027-10-31', '02:30')]).toEqual(['2027-10-30T21:30:00.000Z', '2027-10-31T00:30:00.000Z']);
 });

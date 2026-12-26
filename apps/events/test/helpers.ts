@@ -1,7 +1,9 @@
 // Shared setup for the Events API tests: the test people, and shortcuts for sessions and requests.
 
-import { hashToken, newSessionToken, SESSION_COOKIE } from '@merhavia/auth';
+import { hashToken, israelDay, newSessionToken, SESSION_COOKIE } from '@merhavia/auth';
 import { env, exports } from 'cloudflare:workers';
+import type { EventStatus } from '../src/shared/events';
+import { amountOwed, type Price, type Settings } from '../src/shared/settings';
 
 export const DANA = 1; // Events admin, so a community admin
 export const YOSSI = 2; // Events member
@@ -15,6 +17,7 @@ export async function resetDatabase(): Promise<void> {
   // Children before parents, so foreign keys never block a delete.
   await env.DB.batch(
     [
+      'events_registrations',
       'events_events',
       'events_templates',
       'events_space_members',
@@ -63,6 +66,57 @@ export async function addSpaces(): Promise<void> {
     member.bind(ADULTS, YOSSI, 'member'),
     member.bind(FAMILIES, YOSSI, 'admin'),
   ]);
+}
+
+/** A date this many days from today, in Israel. */
+export function inDays(days: number): string {
+  const date = new Date(`${israelDay(new Date())}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export const SETTINGS: Settings = {
+  title: 'BBQ',
+  location: 'The park',
+  about: '',
+  price: { kind: 'fixed', amount: 20_000 },
+  extras: {},
+  membersSee: { guests: true, money: false },
+};
+
+type EventRow = {
+  space?: number;
+  status?: EventStatus;
+  day?: string;
+  time?: string | null;
+  registerBy?: string | null;
+  settings?: Partial<Settings>;
+};
+
+/** Puts an event straight into the database and returns its id. */
+export async function addEvent(row: EventRow = {}): Promise<number> {
+  const { space = ADULTS, status = 'open', day = inDays(7), time = null, registerBy = null } = row;
+  const { title, location, about, ...details } = { ...SETTINGS, ...row.settings };
+  const added = await env.DB.prepare(
+    `INSERT INTO events_events (space_id, type, title, day, time, register_by, location, about, status, details, created_by, updated_by)
+     VALUES (?1, 'shared_bbq', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10) RETURNING id`,
+  )
+    .bind(space, title, day, time, registerBy, location, about, status, JSON.stringify(details), DANA)
+    .first<{ id: number }>();
+  return added!.id;
+}
+
+type RegistrationRow = { adults?: number; children?: number; price?: Price; by?: number; cancelled?: boolean };
+
+/** Puts a registration straight into the database: made by the person themself, unless `by` says who made it. */
+export async function addRegistration(eventId: number, userId: number, row: RegistrationRow = {}): Promise<void> {
+  const { adults = 2, children = 0, price = SETTINGS.price, by = userId, cancelled = false } = row;
+  await env.DB.prepare(
+    `INSERT INTO events_registrations (event_id, user_id, adults, children, price, owed, cancelled_at, created_by, updated_by)
+     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8)`,
+  )
+    .bind(eventId, userId, adults, children, JSON.stringify(price), amountOwed(price, { adults, children }), cancelled ? '2026-12-21T10:00:00Z' : null, by)
+    .run();
 }
 
 /** A Cookie header for a new session of this person, ending at `expiresAt`. */

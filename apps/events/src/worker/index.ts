@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import { eventRoutes } from './events/routes';
 import { requireEventsAccess, type EventsEnv } from './guard';
 import { health } from './health';
+import { registrationRoutes } from './registrations/routes';
 import { spaceRoutes } from './spaces/routes';
 import { templateRoutes } from './templates/routes';
 
@@ -21,5 +22,6 @@ app.get('/me', (c) => c.json(c.var.viewer));
 app.route('/spaces', spaceRoutes);
 app.route('/', templateRoutes);
 app.route('/', eventRoutes);
+app.route('/', registrationRoutes);
 
 export default app;

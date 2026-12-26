@@ -472,7 +472,14 @@ as examples to change.
   like any other.
 - **Someone who never joined** owes what any registration owes. They don't see the bring list, but an admin
   can put their name on an item.
-- **No limit on places and no waiting list.**
+- **No limit on places and no waiting list.** A single registration takes up to 30 adults and 30 children, against
+  typing mistakes.
+- **Whoever comes back after cancelling pays the price they first registered at** (2026-12-27), since it is the same
+  registration, reopened.
+- **Someone who left the space** can still change or cancel the registration they have, but not register again
+  (2026-12-27).
+- **A published event can't go back to a draft once someone registered** (2026-12-27): they would lose sight of it. It can
+  be cancelled.
 
 ### Payments (decided 2026-12-26)
 Paybox stays the way money moves (§7). The app keeps its own list of **money entries**, so cash works too,
@@ -532,8 +539,10 @@ and an event can run before the Paybox import exists.
 - **The app sends nothing by itself.** It writes a WhatsApp message, and an organizer sends it.
 - **"Share"** posts the event's link to a chat.
 - **"Remind"** opens WhatsApp to one person who hasn't registered or hasn't paid, or who was registered by
-  an organizer.
-- **"Add to my calendar"** on the event page.
+  an organizer. The message has the event's link only if the person can use it: they have joined, and registration is
+  open. Otherwise it asks them to write back.
+- **"Add to my calendar"** on the event page. An event has no end time, so it takes three hours there, or the whole day
+  while it has no time.
 
 ### Participants (phone-first)
 - See the upcoming events of all their spaces, register for themselves, a couple or a family, and see their
@@ -899,8 +908,9 @@ design). Each step builds on the ones before it, and is one PR unless it says ot
    sign-in or an invite. Dropped `events_app_admins`.
 7. **Hebrew, done:** every text and email, dates and money, and the page direction (§4). The owner approved the texts
    (2026-12-27).
-8. **Registration:** a household's adults and children and what it owes, organizers registering others, who's
-   coming, phone numbers, Share, Remind and the calendar link. The two switches for what members see.
+8. **Registration, done:** a household's adults and children and what it owes, organizers registering others, who's
+   coming, phone numbers, Share, Remind and the calendar link. The two switches for what members see; the one for the
+   money has nothing to show until step 9.
 9. **Payments,** in two PRs: first entries by hand, "I've paid", fixes and the log; then a space's payment setting and
    settings page, cycles, money for no event, and the "Money" box.
 10. **Items and the bring list:** the page for a space's list of items, and self-assign.

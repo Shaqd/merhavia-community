@@ -9,7 +9,7 @@ live site.
 | Part | Folder | Address | What it is |
 |---|---|---|---|
 | Hub | `apps/hub` | `merhavia.tomoni.co.il` | Sign-in, people and their access, invites, the nightly backup |
-| Events | `apps/events` | `merhavia.tomoni.co.il/events` | Events, the spaces they belong to, guest lists, templates. Registration comes next |
+| Events | `apps/events` | `merhavia.tomoni.co.il/events` | Events, the spaces they belong to, guest lists, templates, registration. Payments come next |
 | Landing page | `apps/landing` | `tomoni.co.il` | One static Hebrew page, with no code and no data |
 | `@merhavia/auth` | `packages/auth` | | What every Worker shares: who is signed in, roles, cookies, names, phone numbers |
 | `@merhavia/ui` | `packages/ui` | | What every page shares: colours, styles, header, page frame, fields, messages, formats, API calls |
@@ -77,19 +77,22 @@ dates in Israel (`2027-01-15`), and compare the same way.
 | `events_spaces` | `name`, `created_by` (empty for older ones) |
 | `events_space_members` | The guest list: `space_id`, `user_id`, `role` (`member`, `admin`) |
 | `events_templates` | `space_id` (empty for a common one), `name`, `type`, `settings` (JSON), `origin_id`, `origin_settings` (the snapshot), `hidden`, `created_by` (empty for the first common ones) |
-| `events_events` | `space_id`, `type`, `title`, `day`, `time` (Israel time, may be empty), `register_by` (may be empty), `location`, `about`, `status`, `details` (JSON: `price` and `extras`), `from_template_id` or `from_event_id`, and who created and last changed it, and when |
+| `events_events` | `space_id`, `type`, `title`, `day`, `time` (Israel time, may be empty), `register_by` (may be empty), `location`, `about`, `status`, `details` (JSON: `price`, `extras` and `membersSee`), `from_template_id` or `from_event_id`, and who created and last changed it, and when |
+| `events_registrations` | One row for each person and event: `adults`, `children`, `price` (JSON: the event's when they first registered), `owed` (agorot, by that price), `cancelled_at` (empty while they are coming), and who created and last changed it, and when |
 
 **Settings,** in `apps/events/src/shared/settings.ts`, used by the Worker and the pages. A template and an event hold the
 same ones: a template as one JSON text, an event partly as columns.
 
 ```ts
 type Price = { kind: 'free' } | { kind: 'fixed'; amount: number } | { kind: 'per_person'; adult: number; child: number };
-type Settings = { title: string; location: string; about: string; price: Price; extras: Record<string, number> };
+type MembersSee = { guests: boolean; money: boolean };
+type Settings = { title: string; location: string; about: string; price: Price; extras: Record<string, number>; membersSee: MembersSee };
 ```
 
 `EVENT_TYPES` in the same file defines each type: its name, a line about it, and its own extra numbers (`grills` for a
 bring-your-own BBQ). `parseSettings` in the Worker checks everything against the type and keeps only known fields.
-`storedSettings` reads a template's settings, and is the one place that fills in what older ones lack.
+`storedSettings` reads a template's settings and fills in what older ones lack; `fromRow` in `events/repository.ts` does
+that for events. `amountOwed` works out what a registration owes, for the total on the page and for what is saved.
 
 **An event's status** is `draft`, `open`, `closed` or `cancelled`. `STATUS_CHANGES` in `shared/events.ts` says which can
 follow which, and the Worker checks it. Whether an event is past is worked out in the SQL that reads it, from its status,
@@ -105,9 +108,13 @@ its day and today's date in Israel, which only `israelDay` in `packages/auth` kn
 - **`managedSpace` in `spaces/service.ts`** answers "may this person manage this space". Everything about one space goes
   through it or through `getSpace`, which answers `not-found` for a space that isn't theirs to see.
 - **Events are read only through `SEEN`** in `events/repository.ts`, which leaves out what the person may not see: those who
-  manage the space see all of its events, and its members the open ones until they are past. It also says whether the
-  person may manage the event, and `managedEvent` in `events/service.ts` checks that before every change.
-- **`events.test.ts` lists every role against every action** on events.
+  manage the space see all of its events, its members the open ones until they are past, and whoever registered for an event
+  always sees it. It also says whether the person may manage the event, and `managedEvent` in `events/service.ts` checks
+  that before every change.
+- **Registering is decided in `findPerson`** in `registrations/service.ts`: a member for themself until the last day,
+  whoever manages the space for anyone on its guest list until the event is closed. `getDetails` there leaves out of a
+  member's answer what an organizer hides, every phone number, and what others owe.
+- **`events.test.ts` lists every role against every action** on events, and `registrations.test.ts` on registrations.
 
 ## 5. The hub's API
 
@@ -153,15 +160,18 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
 | `POST /spaces` | Community admin | `name` | 201 `{ space }` |
 | `GET /spaces/:id` | Whoever is in it, or a community admin | | `{ space }`: `id`, `name`, `canManage`, and `guests` for those who manage it |
 | `PATCH /spaces/:id` | Community admin | `name` | `{ space }` |
-| `GET /spaces/:id/people` | Whoever manages it | | `{ people }`: `id`, `displayName`, `phoneEnd`, `role`, `access` |
+| `GET /spaces/:id/people` | Whoever manages it | | `{ people }`: `id`, `displayName`, `phone` (null for those not on the list), `phoneEnd`, `role`, `access` |
 | `PUT /spaces/:id/people/:userId` | Whoever manages it | `role`: `member`, `admin` or null | `{ person }`. Only a community admin may appoint, change or remove an admin |
 | `GET /spaces/:id/templates` | Whoever manages it | | `{ space, templates, common }` |
 | `POST /spaces/:id/templates` | Whoever manages it | `from`: a template's id | 201 `{ template }`: the copy |
 | `GET /events` | Everyone with access | | `{ events }`: upcoming ones from all their spaces, soonest first |
 | `GET /events/past` | Everyone with access | | `{ events }`: past ones, latest first |
-| `GET /events/:id` | Whoever may see it | | `{ event }` |
+| `GET /events/:id` | Whoever may see it | | `{ event, organizers }`, with `people` for those who manage its space, or `coming` for the others unless it is hidden |
+| `GET /events/:id/calendar` | Whoever may see it | | The event as a calendar file (`.ics`) |
+| `PUT /events/:id/registrations/:userId` | The person until the last day, or whoever manages its space | `adults`, `children` | The same as `GET /events/:id`. Registers them, changes their numbers, or reopens a cancelled registration. 409 `registration-closed`, `event-over` or `not-a-guest` |
+| `DELETE /events/:id/registrations/:userId` | The same | `{}` | The same. Cancels it |
 | `PATCH /events/:id` | Whoever manages its space | `day`, `time`, `registerBy`, `settings`, all together | `{ event }`, or 409 `event-over` once it is closed or cancelled |
-| `PUT /events/:id/status` | Whoever manages its space | `status` | `{ event }`, or 409 `invalid-status` |
+| `PUT /events/:id/status` | Whoever manages its space | `status` | `{ event }`, or 409 `invalid-status`: also for going back to a draft once someone registered |
 | `GET /spaces/:id/events` | Whoever is in it, or a community admin | | `{ upcoming, past }` |
 | `GET /spaces/:id/new-event` | Whoever manages it | | `{ space, lastEvent, templates, common }`: what a new event can start from |
 | `POST /spaces/:id/events` | Whoever manages it | `from` (`{ template }` or `{ event }`, an id), and the same as `PATCH` | 201 `{ event }`: a draft |
@@ -171,10 +181,15 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
 
 - `people` lists the guest list and everyone who could be added to it (`role` is null). `access` is `active`, `invited`
   (hasn't joined yet) or `none` (lost access or disabled).
-- An event is `id`, `space` (`id`, `name`), `type`, `status`, `day`, `time`, `registerBy`, `settings`, `isPast` and
-  `canManage`. A new one takes its type from what it starts from. Starting from a common template also copies it into the
+- An event is `id`, `space` (`id`, `name`), `type`, `status`, `day`, `time`, `registerBy`, `settings`, `isPast`,
+  `isRegistrationOpen`, `canManage`, `isGuest` (on the space's guest list) and `mine`, the person's own registration or
+  null. A new one takes its type from what it starts from. Starting from a common template also copies it into the
   space, so `new-event` leaves out the common ones the space already has a copy of.
-- Members don't get past events yet: they will see those they registered for, once there are registrations.
+- A registration is `adults`, `children`, `price`, `owed`, `isCancelled` and `addedBy`, the organizer who made it or null.
+- `organizers` are the names of the space's admins. `coming` has each person's `displayName`, `adults` and `children`.
+  `people` is the space's guest list and whoever registered and has left it since, with `phone`, `access`, `isGuest` and
+  `registration`.
+- Members get only the past events they registered for.
 - A template's `defaults` are the settings it was copied with. "Reset to defaults" fills the form with them.
 - **Error codes** are in `apps/events/src/worker/http.ts`.
 
@@ -188,7 +203,7 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
 | `/admin` | People: add, edit, disable, access, links, the last backup | `People.tsx` |
 | `/events` | Upcoming events from all the person's spaces and, for organizers, the spaces they manage | `events/src/client/EventsPage.tsx`, `EventList.tsx`, `Spaces.tsx` |
 | `/events/past` | Past events | `EventsPage.tsx` |
-| `/events/:id` | One event, with what its organizers can do with it | `EventPage.tsx` |
+| `/events/:id` | One event: registering, who is coming, and what its organizers can do with it | `EventPage.tsx`, `MyRegistration.tsx`, `EventPeople.tsx`, `RegistrationForm.tsx` |
 | `/events/:id/edit` | Changing an event | `EventForm.tsx`, `SettingsFields.tsx` |
 | `/events/spaces/:id` | One space: its events, and its guest list for those who manage it | `SpacePage.tsx`, `GuestList.tsx` |
 | `/events/spaces/:id/new` | A new event in the space | `EventForm.tsx` |
@@ -203,7 +218,8 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
   The hub's Worker writes its emails from the same file. A sentence with a name or a count in it is a function. Lint
   refuses words written in a page.
 - **Money, moments, days and counts** are written only in `packages/ui/src/format.ts`, which also holds the language. Workers
-  import it as `@merhavia/ui/format`, which brings no React with it.
+  import it as `@merhavia/ui/format`, which brings no React with it. `formatPhone` is there too.
+- **WhatsApp messages** are links made by `whatsappLink` in `packages/ui`. The person sends them; the app never does.
 - **Every page is a `Page`,** with its title, the way back and its main action. It also sets the browser tab's title. Pages
   are narrow, or `wide` for the lists admins use on a PC. `AppHeader` is above it in both apps: the way home, and the
   person's menu with sign-out and a system admin's tools.
@@ -211,8 +227,8 @@ All under `/events/api`. Except for `/health`, a request needs a signed-in perso
   it shows `Empty`, with what to do next.
 - **Forms:** `Field` ties a label, hint and error to its control, and `NumberField` is a minus and a plus. `formErrors` puts
   an error under the field it is about, or above the buttons when that field isn't on screen.
-- **Everyday changes** are done at once, and `DoneMessage` offers to undo them. `Confirm` asks before the few that can't be
-  taken back: closing, cancelling and reopening an event.
+- **Everyday changes,** registering and cancelling among them, are done at once, and `DoneMessage` offers to undo them.
+  `Confirm` asks before the few that can't be taken back: closing, cancelling and reopening an event.
 - **Colours** are the names in `packages/ui/src/theme.css`, and lint refuses any other. The landing page is plain HTML and
   keeps its own copy. **Shared classes,** such as `PRIMARY`, `SMALL_BUTTON`, `PANEL` and `HINT`, are in `styles.ts`.
 
@@ -231,7 +247,7 @@ are invented, and are the only spreadsheets the repo accepts.
 | `npm run typecheck` | Each app's pages, Worker, tests and config, separately |
 | `npm run lint` | Also refuses colours and texts of a page's own |
 | `npm run check:table-writes` | No app writes another app's tables, and shared packages write none |
-| `npm test` | 168 tests: repo tools, `auth`, `ui`, `paybox`, the hub and Events |
+| `npm test` | 201 tests: repo tools, `auth`, `ui`, `paybox`, the hub and Events |
 | `npm run build` | Both apps build as they are deployed |
 
 - **The apps' tests run inside the Workers runtime** with a real local D1. Events' tests apply the hub's migrations
@@ -264,8 +280,8 @@ tables, as SQL that rebuilds it. A new table is included without doing anything.
 - **An API call:** a route, a service function that checks who may do it, SQL in the repository, its error codes in
   `http.ts`, the call in the client's `api.ts`, and a sentence for each new code in `texts.ts`. Test every role.
 - **A setting of templates and events:** `Settings` in `shared/settings.ts`, `parseSettings`, and `SettingsFields.tsx`. Give
-  it a default in `storedSettings`, since templates saved earlier don't have it. For events, it goes in `details`, or in a
-  column if every event has it (DESIGN §6).
+  it a default in `storedSettings`, since templates saved earlier don't have it. For events, it goes in `details`, with the
+  same default in `fromRow`, or in a column if every event has it (DESIGN §6).
 - **A page:** the path in `paths.ts` and in `App.tsx`, a `Page`, and its texts in `texts.ts`.
 - **An app:** a folder like `apps/events`, an entry in `packages/auth/src/apps.ts` and its name in `packages/ui/src/texts.ts`, the hub's dev proxy, and the options
   in `deploy.yml`. `scripts/domain.test.ts` says what is missing.
@@ -276,10 +292,9 @@ The design was changed on 2026-12-26 and the code hasn't caught up. The step tha
 
 | Today | The design | Step |
 |---|---|---|
-| Members don't see past events | They see those they registered for | M2, 8 |
-| Settings have no items, and nothing on what members see | Both | M2, 8 and 10 |
-| Space admins see the last 4 digits of a phone number | The full number, for people in their space | M2, 8 |
-| No registrations, payments, items or expenses | DESIGN §6 and §8 | M2, 8 to 11 |
+| The "money" switch for what members see is saved, and has nothing to show yet | Total payments and expenses | M2, 9 and 11 |
+| No payments, items or expenses, and settings have no items | DESIGN §6 and §8 | M2, 9 to 11 |
+| A changed or cancelled registration keeps who and when, not what it was before | A log of every change | M2, 9 |
 | New people start without access to Events, and are added one at a time | With access, and many at once | Launch |
 | An email can't be changed on the pages | "Change my email" | Launch |
 | Sign-in, the session cookie and the status addresses, as described above | The changes in DESIGN §5 and §10 | Launch |

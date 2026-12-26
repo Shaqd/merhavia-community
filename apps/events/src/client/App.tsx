@@ -85,7 +85,7 @@ function CurrentPage({ me }: { me: Me }) {
 
   // Keyed by the id, so going from one event or space to another starts afresh.
   const [, eventId, edit] = /^\/(\d+)(\/edit)?$/.exec(path) ?? [];
-  if (eventId) return edit ? <EditEvent key={eventId} id={Number(eventId)} /> : <EventPage key={eventId} id={Number(eventId)} />;
+  if (eventId) return edit ? <EditEvent key={eventId} id={Number(eventId)} /> : <EventPage key={eventId} id={Number(eventId)} me={me} />;
   const [, spaceId, part] = /^\/spaces\/(\d+)(\/new|\/templates)?$/.exec(path) ?? [];
   if (spaceId && part === '/new') return <NewEvent key={spaceId} spaceId={Number(spaceId)} />;
   if (spaceId && part === '/templates') return <SpaceTemplates key={spaceId} spaceId={Number(spaceId)} />;

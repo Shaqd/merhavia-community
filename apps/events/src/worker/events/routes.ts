@@ -1,20 +1,25 @@
-import { idParam, israelDay, readJsonBody } from '@merhavia/auth';
-import { Hono, type Context } from 'hono';
+import { APPS, idParam, readJsonBody } from '@merhavia/auth';
+import { Hono } from 'hono';
 import type { EventsEnv } from '../guard';
-import { fail } from '../http';
+import { asking, fail } from '../http';
+import { calendarFile } from './calendar';
 import { createEvent, getEvent, listEvents, listEventsOf, newEventChoices, setStatus, updateEvent } from './service';
-
-const asking = (c: Context<EventsEnv>) => ({ viewer: c.var.viewer, today: israelDay(new Date()) });
 
 // Events, one person's or one space's. What each person may do is decided in service.ts.
 export const eventRoutes = new Hono<EventsEnv>()
   .get('/events', async (c) => c.json({ events: await listEvents(c.env.DB, asking(c), false) }))
   .get('/events/past', async (c) => c.json({ events: await listEvents(c.env.DB, asking(c), true) }))
-  .get('/events/:id', async (c) => {
+  // For "Add to my calendar". A phone or a computer opens it with its own calendar.
+  .get('/events/:id/calendar', async (c) => {
     const id = idParam(c.req.param('id'));
     if (id === null) return fail(c, 'not-found');
     const result = await getEvent(c.env.DB, asking(c), id);
-    return result.ok ? c.json({ event: result.data }) : fail(c, result.error);
+    if (!result.ok) return fail(c, result.error);
+    const address = new URL(`${APPS.events.path}/${id}`, c.req.url).href;
+    return c.body(calendarFile(result.data, address, new Date()), 200, {
+      'content-type': 'text/calendar; charset=utf-8',
+      'content-disposition': `inline; filename="event-${id}.ics"`,
+    });
   })
   .patch('/events/:id', async (c) => {
     const id = idParam(c.req.param('id'));

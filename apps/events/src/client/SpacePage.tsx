@@ -81,7 +81,7 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
           )}
           <div className="flex flex-col gap-8">
             <Events title={texts.events.title} events={upcoming} none={space.canManage ? texts.space.noEvents : texts.events.none} />
-            {/* Members don't get past events yet, only their organizers do. */}
+            {/* Members get only the past events they registered for, often none. */}
             {(space.canManage || past.length > 0) && (
               <Events title={texts.events.pastTitle} events={past} none={texts.events.noPast} />
             )}

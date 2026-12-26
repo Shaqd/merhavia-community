@@ -7,8 +7,8 @@ const PAID = 1;
 const HIDDEN = 2;
 const FAMILIES_OWN = 3;
 
-const SETTINGS = { title: 'BBQ', location: '', about: '', price: { kind: 'fixed', amount: 20_000 }, extras: {} };
-const OTHER = { title: 'Big BBQ', location: 'The park', about: 'Bring chairs', price: { kind: 'free' }, extras: {} };
+const SETTINGS = { title: 'BBQ', location: '', about: '', price: { kind: 'fixed', amount: 20_000 }, extras: {}, membersSee: { guests: true, money: false } };
+const OTHER = { title: 'Big BBQ', location: 'The park', about: 'Bring chairs', price: { kind: 'free' }, extras: {}, membersSee: { guests: false, money: false } };
 
 let gal: string;
 let dana: string;

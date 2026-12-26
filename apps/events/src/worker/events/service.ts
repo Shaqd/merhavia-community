@@ -1,7 +1,6 @@
 import { isRecord } from '@merhavia/auth';
 import { STATUS_CHANGES, type EventDates, type EventStatus, type SpaceEvent } from '../../shared/events';
-import type { Viewer } from '../guard';
-import type { Result } from '../http';
+import type { Asking, Result } from '../http';
 import { parseSettings } from '../settings';
 import { getSpace, managedSpace, type Space } from '../spaces/service';
 import * as templates from '../templates/repository';
@@ -12,10 +11,8 @@ import type { NewEvent } from './repository';
 // Who can do what with events (docs/DESIGN.md §6):
 // - Whoever manages a space creates and changes its events, and sees all of them.
 // - Its members see the open ones, until they are past.
+// - Whoever registered for an event always sees it. What each may do about registering is in registrations/service.ts.
 // To anyone else, an event answers as if it didn't exist. The SQL in repository.ts decides what is seen.
-
-/** Who is asking, and today's date in Israel. */
-type Asking = { viewer: Viewer; today: string };
 
 /** Everyone's own: the events of all the spaces they can see. */
 export function listEvents(db: D1Database, asking: Asking, past: boolean): Promise<SpaceEvent[]> {

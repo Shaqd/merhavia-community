@@ -1,8 +1,7 @@
 import { APPS, isSystemAdmin, roleIn, type AppId } from '@merhavia/auth';
-import { Badge, commonTexts, Empty, HEADING, HINT, Page, PageLink, PANEL, PANEL_LINK, PRIMARY } from '@merhavia/ui';
+import { Badge, commonTexts, Empty, formatPhone, HEADING, HINT, Page, PageLink, PANEL, PANEL_LINK, PRIMARY } from '@merhavia/ui';
 import { texts } from '../shared/texts';
 import type { User } from './api';
-import { formatPhone } from './ui';
 
 // Every app but this one.
 const OTHER_APPS = (Object.keys(APPS) as AppId[]).filter((app) => app !== 'hub');

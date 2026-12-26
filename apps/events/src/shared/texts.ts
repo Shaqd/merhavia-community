@@ -1,7 +1,7 @@
 import { MAX_NAME_LENGTH, type Role } from '@merhavia/auth';
-import { counted, day, isolated, money } from '@merhavia/ui/format';
-import type { EventStatus } from './events';
-import type { EventType, Extra, Price } from './settings';
+import { counted, day, isolated, listed, money } from '@merhavia/ui/format';
+import type { EventStatus, Registration, SpaceEvent } from './events';
+import { MAX_PEOPLE, type EventType, type Extra, type Household, type Price } from './settings';
 
 // Every text of the Events app that people read, in Hebrew, by page. docs/DESIGN.md §4 has the words to use: a space
 // is "קבוצה", for example, and a closed event is "סוכם". The texts of the pieces every app shares are in
@@ -31,6 +31,18 @@ export function priceText(price: Price): string {
       return `${money(price.adult)} למבוגר, ${price.child === 0 ? 'ילדים חינם' : `${money(price.child)} לילד`}`;
   }
 }
+
+const when = (date: string, time: string | null) => (time === null ? day(date) : `${day(date)} בשעה ${time}`);
+
+/** 2 מבוגרים, 3 ילדים */
+function household({ adults, children }: Household): string {
+  const texts = [counted(adults, { one: 'מבוגר אחד', other: `${adults} מבוגרים` })];
+  if (children > 0) texts.push(counted(children, { one: 'ילד אחד', other: `${children} ילדים` }));
+  return texts.join(', ');
+}
+
+/** What an event is, in a message about it: ״על האש חורף״, יום שישי, 15 בינואר 2027 בשעה 18:30 */
+const eventInSentence = ({ settings, day: date, time }: SpaceEvent) => `״${isolated(settings.title)}״, ${when(date, time)}`;
 
 export const texts = {
   eventTypes,
@@ -65,18 +77,102 @@ export const texts = {
     pastTitle: 'אירועים קודמים',
     none: 'אין אירועים קרובים.',
     noPast: 'אין עדיין אירועים קודמים.',
-    when: (date: string, time: string | null) => (time === null ? day(date) : `${day(date)} בשעה ${time}`),
+    when,
     status: { draft: 'טיוטה', open: 'פתוח', closed: 'סוכם', cancelled: 'בוטל' } satisfies Record<EventStatus, string>,
     toClose: 'ממתין לסיכום',
+    toRegister: 'להרשמה',
   },
 
   event: {
     when: 'מתי',
     noTime: 'השעה עוד לא נקבעה.',
+    addToCalendar: 'הוספה ליומן',
     where: 'איפה',
     price: 'מחיר',
     registerBy: 'הרשמה עד',
     about: 'פרטים',
+  },
+
+  // A person's own registration for an event.
+  registration: {
+    title: 'ההרשמה שלכם',
+    adults: 'מבוגרים',
+    children: 'ילדים',
+    household,
+    total: (amount: number) => `סך הכול לתשלום: ${money(amount)}`,
+    register: 'הרשמה',
+    coming: (people: Household, isPast: boolean) => `${isPast ? 'נרשמתם' : 'אתם מגיעים'}: ${household(people)}`,
+    owes: (amount: number) => `לתשלום: ${money(amount)}`,
+    firstPrice: (price: string) => `לפי המחיר שהיה כשנרשמתם: ${price}.`,
+    addedBy: (name: string) => `ההרשמה נעשתה על ידי ${isolated(name)}.`,
+    change: 'שינוי מספר המגיעים',
+    cancel: 'ביטול ההרשמה',
+    until: (date: string) => `אפשר לשנות או לבטל עד סוף ${day(date)}.`,
+    cancelled: 'ביטלתם את ההרשמה.',
+    cancelledCanReturn: 'ביטלתם את ההרשמה. אפשר להירשם שוב.',
+    closed: (organizers: string[]) =>
+      `ההרשמה נסגרה. כדי להצטרף או לשנות, פנו ${organizers.length === 0 ? 'למארגנים' : `אל ${listed(organizers)}`}.`,
+    eventCancelled: 'האירוע בוטל.',
+    notAGuest: 'אתם לא ברשימת חברי הקבוצה. כדי להירשם, הוסיפו את עצמכם בדף הקבוצה.',
+    /** What was just done. `name` is null for their own registration. */
+    done: (name: string | null, from: Household | null, to: Household | null) => {
+      if (to === null) return name === null ? 'ההרשמה בוטלה.' : `ההרשמה של ${isolated(name)} בוטלה.`;
+      if (from === null) return name === null ? 'נרשמתם.' : `ההרשמה של ${isolated(name)} נשמרה.`;
+      return name === null ? 'מספר המגיעים עודכן.' : `מספר המגיעים של ${isolated(name)} עודכן.`;
+    },
+  },
+
+  // Who is coming to an event. Members see only the names and numbers.
+  people: {
+    title: (isPast: boolean) => (isPast ? 'מי נרשם' : 'מי מגיע'),
+    nobody: 'עדיין אף אחד לא נרשם.',
+    everyoneRegistered: 'כל חברי הקבוצה ענו.',
+    nobodyCancelled: 'אף אחד לא ביטל.',
+    lists: {
+      coming: (count: number) => `נרשמו (${count})`,
+      notRegistered: (count: number) => `לא נרשמו (${count})`,
+      cancelled: (count: number) => `ביטלו (${count})`,
+    },
+    /** A registration in the organizers' list. Nobody owes anything for an event that was cancelled. */
+    registered: ({ owed, addedBy, ...people }: Registration, isOwed: boolean) =>
+      [
+        household(people),
+        isOwed && owed > 0 && money(owed),
+        addedBy !== null && `נרשמו על ידי ${isolated(addedBy)}`,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    leftSpace: 'כבר לא בקבוצה',
+    register: 'רישום',
+    change: 'שינוי',
+    cancel: 'ביטול הרשמה',
+    remind: 'תזכורת בוואטסאפ',
+    tell: 'הודעה בוואטסאפ',
+  },
+
+  // Messages an organizer sends. A web address is on a line of its own, so that it stays a link.
+  whatsapp: {
+    share: (event: SpaceEvent, url: string) =>
+      [
+        event.settings.title,
+        when(event.day, event.time),
+        ...(event.settings.location === '' ? [] : [event.settings.location]),
+        '',
+        event.registerBy === null ? 'פרטים והרשמה:' : `פרטים והרשמה, עד ${day(event.registerBy)}:`,
+        url,
+      ].join('\n'),
+    remind: (name: string, event: SpaceEvent, url: string | null) =>
+      [
+        `שלום ${name}, עוד לא נרשמתם לאירוע ${eventInSentence(event)}.`,
+        ...(url === null
+          ? ['אתם מגיעים? כתבו לי כמה מבוגרים וכמה ילדים, ואני ארשום אתכם.']
+          : [`אפשר להירשם כאן עד ${day(event.registerBy ?? event.day)}:`, url]),
+      ].join('\n'),
+    registered: (name: string, event: SpaceEvent, people: Household, url: string | null) =>
+      [
+        `שלום ${name}, רשמנו אתכם לאירוע ${eventInSentence(event)}: ${household(people)}.`,
+        ...(url === null ? ['צריך לשנות משהו? כתבו לי.'] : ['לפרטים ולשינויים:', url]),
+      ].join('\n'),
   },
 
   // What an event's organizers see on its page.
@@ -91,6 +187,7 @@ export const texts = {
     },
     space: 'האירוע של הקבוצה',
     publish: 'פרסום',
+    share: 'שיתוף בוואטסאפ',
     edit: 'עריכה',
     close: 'סיכום האירוע',
     cancel: 'ביטול האירוע',
@@ -117,7 +214,7 @@ export const texts = {
           detail:
             from === 'draft'
               ? 'הוא יעבור לאירועים הקודמים. רק המארגנים ראו אותו.'
-              : 'הוא יעבור לאירועים הקודמים, וחברי הקבוצה לא יראו אותו יותר. האתר לא מודיע להם, אז ספרו להם בעצמכם.',
+              : 'הוא יעבור לאירועים הקודמים, ורק מי שנרשמו יראו אותו, עם סימון שהוא בוטל. האתר לא מודיע להם, אז ספרו להם בעצמכם.',
           confirm: 'ביטול האירוע',
           keep: 'להשאיר את האירוע',
         };
@@ -144,6 +241,7 @@ export const texts = {
     registerByHint: 'היום האחרון להרשמה. בלי תאריך, אפשר להירשם עד סוף יום האירוע.',
     create: 'יצירת טיוטה',
     creating: 'יוצרים…',
+    priceHint: 'מי שכבר נרשמו משלמים לפי המחיר שהיה כשנרשמו.',
     createHint: 'רק המארגנים רואים טיוטה. בדף הבא אפשר לפרסם אותה.',
     cantEdit: 'אי אפשר לשנות את האירוע עכשיו. אם הוא סוכם או בוטל, המארגנים יכולים לפתוח אותו מחדש.',
   },
@@ -237,6 +335,9 @@ export const texts = {
     amount: 'סכום (₪)',
     adult: 'מבוגר (₪)',
     child: 'ילד (₪)',
+    membersSee: 'מה חברי הקבוצה רואים',
+    seeGuests: 'מי מגיע',
+    seeMoney: 'הכסף: כמה שולם וכמה הוצא',
   },
 
   // What to tell people for each error code the API answers with.
@@ -247,6 +348,9 @@ export const texts = {
     'invalid-day': 'בחרו תאריך שעוד לא עבר.',
     'invalid-time': 'הזינו שעה, למשל 18:30.',
     'invalid-register-by': 'בחרו תאריך שאינו אחרי האירוע.',
+    'invalid-people': `הזינו לפחות מבוגר אחד, ועד ${MAX_PEOPLE} מבוגרים ו־${MAX_PEOPLE} ילדים.`,
+    'registration-closed': 'ההרשמה לאירוע הזה סגורה. רעננו את הדף.',
+    'not-a-guest': 'אפשר לרשום רק את חברי הקבוצה. קודם הוסיפו את האדם הזה לקבוצה.',
     'invalid-status': 'מישהו אחר שינה את האירוע הזה עכשיו. רעננו את הדף.',
     'event-over': 'האירוע סוכם או בוטל. כדי לשנות אותו, פתחו אותו מחדש.',
     'not-found': 'הדף לא קיים, או שאין לכם גישה אליו.',
