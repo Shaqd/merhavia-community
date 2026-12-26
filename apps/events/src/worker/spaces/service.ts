@@ -29,7 +29,7 @@ export async function createSpace(db: D1Database, viewer: Viewer, name: unknown)
   if (!viewer.isCommunityAdmin) return { ok: false, error: 'forbidden' };
   const spaceName = normalizeName(name);
   if (spaceName === null) return { ok: false, error: 'invalid-name' };
-  const id = await repo.insertSpace(db, spaceName);
+  const id = await repo.insertSpace(db, spaceName, viewer.id);
   return { ok: true, data: { id, name: spaceName, canManage: true, guests: 0 } };
 }
 

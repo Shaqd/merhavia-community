@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { nextPage } from '../src/client/next';
+import { appPage, linkUrl, nextPage } from '../src/client/next';
 
 const HUB = 'https://merhavia.tomoni.co.il';
 
@@ -30,4 +30,13 @@ it('ignores ?next= to anywhere else, so it cannot send people to another site', 
   }
   expect(nextPage('', HUB)).toBeNull();
   expect(nextPage('?other=/events', HUB)).toBeNull();
+});
+
+it('writes one-time links that lead on to a page, which the hub then follows', () => {
+  expect(linkUrl('token', null, HUB)).toBe(`${HUB}/link#token`);
+  const pasted = appPage(`${HUB}/events/12?a=1&b=2`, HUB);
+  const url = new URL(linkUrl('token', pasted, HUB));
+  expect([url.pathname, url.hash]).toEqual(['/link', '#token']);
+  expect(nextPage(url.search, HUB)).toEqual({ path: '/events/12?a=1&b=2', app: 'events' });
+  expect(appPage('https://evil.example/events/12', HUB)).toBeNull();
 });

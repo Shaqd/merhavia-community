@@ -728,12 +728,11 @@ Hub:
 
 Events. The names of tables that don't exist yet may still change:
 - **Spaces and roles:** `events_spaces` (name, payment setting), `events_space_members` (person and role in a space:
-  `member` | `admin`). `events_app_admins` is no longer used; the events part of M2 drops it
+  `member` | `admin`)
 - **Templates:** `events_templates` (its space, or none for a common one; name, type and whether it is
   hidden; the settings as JSON; the template it came from and that template's snapshot)
 - **Events:** `events_events` (its space and pool; a `type`; day, optional time and "register by" date; "about" text;
-  status, checked by the app; a JSON `details` column; what it started from, §6). M1's table has one UTC start and a
-  fixed list of statuses, and nothing about spaces; M2 reshapes it while it is still empty
+  status, checked by the app; a JSON `details` column; what it started from, §6)
 - **Items:** `events_items` (each space's list), `events_event_items` (an event's items, one row each, since people sign
   up for them and the shopping list marks them as bought), `events_bring_assignments`
 - **Registrations:** `events_registrations` (person and event, numbers of adults and children, the price it was made
@@ -890,9 +889,9 @@ design). Each step builds on the ones before it, and is one PR unless it says ot
 4. **System admins, done:** every permission in every app (§5).
 5. **Groundwork for the pages, done:** the shared pieces' baseline, one header on every page, and every text in one file
    per app (§4). A development page, `/events/dev/look`, shows every shared piece.
-6. **Events:** the main page of upcoming events, "New event" with "Start from", the day, time, "register by" date and
-   "about" text, then opening, closing and cancelling, and the Past sections. Links that lead back to an event after
-   sign-in or an invite. Drops `events_app_admins`.
+6. **Events, done:** the main page of upcoming events, "New event" with "Start from", the day, time, "register by" date
+   and "about" text, then opening, closing and cancelling, and the Past sections. Links that lead back to an event after
+   sign-in or an invite. Dropped `events_app_admins`.
 7. **Hebrew:** the texts and the page direction, with the owner reading every text (§4).
 8. **Registration:** a household's adults and children and what it owes, organizers registering others, who's
    coming, phone numbers, Share, Remind and the calendar link. The two switches for what members see.

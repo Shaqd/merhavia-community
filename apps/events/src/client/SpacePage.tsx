@@ -1,9 +1,11 @@
 import { MAX_NAME_LENGTH } from '@merhavia/auth';
 import {
+  commonTexts,
   Empty,
   ErrorText,
   Field,
   formErrors,
+  HEADING,
   INPUT,
   LoadStatus,
   Page,
@@ -14,24 +16,35 @@ import {
   SMALL_BUTTON,
   useLoaded,
   type Failure,
+  type Result,
 } from '@merhavia/ui';
 import { isolated } from '@merhavia/ui/format';
 import { useState, type FormEvent } from 'react';
+import type { SpaceEvent } from '../shared/events';
 import { texts } from '../shared/texts';
 import { api, errorMessage, type Me, type Space } from './api';
+import { EventList } from './EventList';
 import { GuestList } from './GuestList';
-import { HOME, spaceTemplatesPath } from './paths';
+import { HOME, newEventPath, spaceTemplatesPath } from './paths';
+
+type SpaceAndEvents = { space: Space; upcoming: SpaceEvent[]; past: SpaceEvent[] };
+
+async function loadSpace(id: number): Promise<Result<SpaceAndEvents>> {
+  const [space, events] = await Promise.all([api.space(id), api.spaceEvents(id)]);
+  if (!space.ok) return space;
+  return events.ok ? { ok: true, data: { ...space.data, ...events.data } } : events;
+}
 
 export function SpacePage({ id, me }: { id: number; me: Me }) {
-  const loaded = useLoaded(() => api.space(id));
+  const loaded = useLoaded(() => loadSpace(id));
   const [renaming, setRenaming] = useState(false);
-  const space = loaded.data?.space;
+  const { space, upcoming = [], past = [] } = loaded.data ?? {};
 
   return (
     <Page
       wide
       title={space ? isolated(space.name) : null}
-      back={{ to: HOME, label: texts.space.back }}
+      back={{ to: HOME, label: commonTexts.apps.events }}
       action={
         space && (
           <div className="flex flex-wrap items-center gap-2">
@@ -41,9 +54,14 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
               </button>
             )}
             {space.canManage && (
-              <PageLink to={spaceTemplatesPath(space.id)} className={SECONDARY}>
-                {texts.space.templates}
-              </PageLink>
+              <>
+                <PageLink to={spaceTemplatesPath(space.id)} className={SECONDARY}>
+                  {texts.space.templates}
+                </PageLink>
+                <PageLink to={newEventPath(space.id)} className={PRIMARY}>
+                  {texts.space.newEvent}
+                </PageLink>
+              </>
             )}
           </div>
         )
@@ -56,16 +74,31 @@ export function SpacePage({ id, me }: { id: number; me: Me }) {
             <RenameForm
               space={space}
               onDone={(renamed) => {
-                if (renamed) loaded.setData({ space: renamed });
+                if (renamed) loaded.setData((data) => data && { ...data, space: renamed });
                 setRenaming(false);
               }}
             />
           )}
-          <Empty text={texts.space.noEvents} />
-          {space.canManage && <GuestList spaceId={space.id} isCommunityAdmin={me.isCommunityAdmin} />}
+          <div className="flex flex-col gap-8">
+            <Events title={texts.events.title} events={upcoming} none={space.canManage ? texts.space.noEvents : texts.events.none} />
+            {/* Members don't get past events yet, only their organizers do. */}
+            {(space.canManage || past.length > 0) && (
+              <Events title={texts.events.pastTitle} events={past} none={texts.events.noPast} />
+            )}
+            {space.canManage && <GuestList spaceId={space.id} isCommunityAdmin={me.isCommunityAdmin} />}
+          </div>
         </>
       )}
     </Page>
+  );
+}
+
+function Events({ title, events, none }: { title: string; events: SpaceEvent[]; none: string }) {
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className={HEADING}>{title}</h2>
+      {events.length === 0 ? <Empty text={none} /> : <EventList events={events} />}
+    </section>
   );
 }
 

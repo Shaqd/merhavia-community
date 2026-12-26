@@ -1,4 +1,4 @@
-// The one place that writes money, moments and counts, and that knows the pages' language. The move to Hebrew
+// The one place that writes money, moments, days and counts, and that knows the pages' language. The move to Hebrew
 // changes LANGUAGE to 'he-IL'. It uses nothing from React or the browser, so Workers can use it too.
 
 const LANGUAGE = 'en-GB';
@@ -24,6 +24,13 @@ const moments = new Intl.DateTimeFormat(LANGUAGE, {
 /** A stored moment (2026-12-21T13:40:26Z) as people in Israel say it: 21 Dec 2026, 15:40. */
 export function moment(iso: string): string {
   return moments.format(new Date(iso));
+}
+
+const days = new Intl.DateTimeFormat(LANGUAGE, { dateStyle: 'full', timeZone: 'UTC' });
+
+/** A date with no time, such as an event's day (2027-01-15), in words: Friday, 15 January 2027. */
+export function day(date: string): string {
+  return days.format(new Date(`${date}T00:00:00Z`));
 }
 
 const counts = new Intl.PluralRules(LANGUAGE);

@@ -19,5 +19,5 @@ export {
   type Role,
   type SignedInUser,
 } from './session';
-export { isoSeconds } from './time';
+export { israelDay, isoSeconds } from './time';
 export { hashToken, isSessionToken, newSessionToken, toHex } from './tokens';

@@ -37,8 +37,9 @@ export function getSpace(db: D1Database, viewerId: number, spaceId: number): Pro
   return db.prepare(`${SPACE} WHERE s.id = ?`).bind(viewerId, spaceId).first<SpaceRow>();
 }
 
-export async function insertSpace(db: D1Database, name: string): Promise<number> {
-  const row = await db.prepare('INSERT INTO events_spaces (name) VALUES (?) RETURNING id').bind(name).first<{ id: number }>();
+export async function insertSpace(db: D1Database, name: string, createdBy: number): Promise<number> {
+  const insert = db.prepare('INSERT INTO events_spaces (name, created_by) VALUES (?, ?) RETURNING id');
+  const row = await insert.bind(name, createdBy).first<{ id: number }>();
   return row!.id;
 }
 

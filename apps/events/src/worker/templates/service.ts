@@ -40,14 +40,14 @@ export async function createCommon(db: D1Database, viewer: Viewer, body: Record<
   if (name === null) return { ok: false, error: 'invalid-name' };
   const settings = parseSettings(type, body.settings);
   if (!settings.ok) return settings;
-  return { ok: true, data: await repo.insertCommon(db, name, type, settings.data) };
+  return { ok: true, data: await repo.insertCommon(db, { name, type, settings: settings.data, createdBy: viewer.id }) };
 }
 
 export async function copyToSpace(db: D1Database, viewer: Viewer, spaceId: number, from: unknown): Promise<Result<Template>> {
   const space = await managedSpace(db, viewer, spaceId);
   if (!space.ok) return space;
   if (typeof from !== 'number') return { ok: false, error: 'invalid-request' };
-  const copy = await repo.copyToSpace(db, from, spaceId);
+  const copy = await repo.copyToSpace(db, { from, spaceId, createdBy: viewer.id });
   return copy === null ? { ok: false, error: 'not-found' } : { ok: true, data: copy };
 }
 

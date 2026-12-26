@@ -42,6 +42,7 @@ export const texts = {
   link: {
     checking: 'Checking your link…',
     invalidTitle: "This link doesn't work",
+    alreadyJoined: (app: string) => `Already joined? Go to ${app}`,
     hi: (name: string) => `Hi, ${isolated(name)}`,
     signsIn: 'This link signs you in on this device. It works once.',
     signIn: 'Sign in',
@@ -109,6 +110,9 @@ export const texts = {
       `Invite link for ${isolated(name)}, valid until ${moment(expiresAt)}. Send it only to them.`,
     signIn: (name: string, expiresAt: string) =>
       `One-time sign-in link for ${isolated(name)}, valid until ${moment(expiresAt)}. Send it only to them.`,
+    leadsTo: 'Leads to (optional)',
+    leadsToHint: "Paste an event's address, and they land on it once they are signed in.",
+    leadsNowhere: "This isn't a page of Events on this site, so the link won't lead there.",
     label: 'Link',
     copy: 'Copy',
     copied: 'Copied',

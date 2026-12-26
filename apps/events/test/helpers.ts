@@ -15,6 +15,7 @@ export async function resetDatabase(): Promise<void> {
   // Children before parents, so foreign keys never block a delete.
   await env.DB.batch(
     [
+      'events_events',
       'events_templates',
       'events_space_members',
       'events_spaces',

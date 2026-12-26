@@ -1,5 +1,6 @@
 import { MAX_NAME_LENGTH, type Role } from '@merhavia/auth';
-import { counted, isolated, money } from '@merhavia/ui/format';
+import { counted, day, isolated, money } from '@merhavia/ui/format';
+import type { EventStatus } from './events';
 import type { EventType, Extra, Price } from './settings';
 
 // Every text of the Events app that people read, by page, so that the move to Hebrew is one file
@@ -58,8 +59,96 @@ export const texts = {
     cancel: 'Cancel',
   },
 
+  events: {
+    title: 'Upcoming events',
+    pastTitle: 'Past events',
+    none: 'No upcoming events.',
+    noPast: 'No past events yet.',
+    when: (date: string, time: string | null) => (time === null ? day(date) : `${day(date)}, ${time}`),
+    status: { draft: 'Draft', open: 'Open', closed: 'Closed', cancelled: 'Cancelled' } satisfies Record<EventStatus, string>,
+    toClose: 'Not closed yet',
+  },
+
+  event: {
+    when: 'When',
+    noTime: "The time isn't set yet.",
+    where: 'Where',
+    price: 'Price',
+    registerBy: 'Register by',
+    about: 'About',
+  },
+
+  // What an event's organizers see on its page.
+  organize: {
+    title: 'For organizers',
+    about: (status: EventStatus, isPast: boolean) => {
+      if (status === 'draft') return "Only the organizers see this event. Publish it when it's ready.";
+      if (status === 'closed') return 'This event is closed. Reopen it to change something.';
+      if (status === 'cancelled') return 'This event was cancelled.';
+      if (isPast) return "This event's day has passed. Close it when everything is done.";
+      return "This event is open: everyone on the space's guest list sees it.";
+    },
+    space: 'The event is in',
+    publish: 'Publish',
+    edit: 'Edit',
+    close: 'Close the event',
+    cancel: 'Cancel the event',
+    reopen: 'Reopen',
+    done: (from: EventStatus, to: EventStatus) => {
+      if (to === 'draft') return 'The event is a draft again.';
+      if (to === 'closed') return 'The event was closed.';
+      if (to === 'cancelled') return 'The event was cancelled.';
+      return from === 'draft' ? 'The event was published.' : 'The event was reopened.';
+    },
+    /** What to ask before closing, cancelling or reopening an event. */
+    ask: (from: EventStatus, to: EventStatus) => {
+      if (to === 'closed') {
+        return {
+          question: 'Close this event?',
+          detail: "It moves to the past events, and can't be changed unless you reopen it.",
+          confirm: 'Close the event',
+          keep: 'Not now',
+        };
+      }
+      if (to === 'cancelled') {
+        return {
+          question: 'Cancel this event?',
+          detail:
+            from === 'draft'
+              ? 'It moves to the past events. Nobody but the organizers has seen it.'
+              : "It moves to the past events, and members no longer see it. The app doesn't tell them, so let them know.",
+          confirm: 'Cancel the event',
+          keep: 'Keep it',
+        };
+      }
+      return {
+        question: 'Reopen this event?',
+        detail: "It can be changed again. If its day hasn't passed, everyone on the guest list sees it.",
+        confirm: 'Reopen the event',
+        keep: 'Not now',
+      };
+    },
+  },
+
+  eventForm: {
+    newTitle: 'New event',
+    editTitle: 'Edit the event',
+    startFrom: 'Start from',
+    startHint: 'It fills in everything below except the dates, and you can change all of it.',
+    lastEvent: (title: string, date: string) => `The last event: ${isolated(title)}, ${day(date)}`,
+    noStart: "There is no template to start from. Add one on the space's templates page.",
+    day: 'Day',
+    time: 'Time (optional)',
+    registerBy: 'Register by (optional)',
+    registerByHint: "The last day to register. Without it, people can register until the end of the event's day.",
+    create: 'Create draft',
+    creating: 'Creating…',
+    createHint: 'Only the organizers see a draft. You publish it on the next page.',
+    cantEdit: "This event can't be changed now. If it was closed or cancelled, its organizers can reopen it.",
+  },
+
   spaces: {
-    title: 'Event spaces',
+    title: 'Your spaces',
     noneForAdmin: 'No event spaces yet. Create the first one below, e.g. "Adults BBQ".',
     none: "You're not in any event space yet. An admin can add you.",
     people: (count: number) => counted(count, { one: '1 person', other: `${count} people` }),
@@ -71,11 +160,11 @@ export const texts = {
   },
 
   space: {
-    back: 'All spaces',
     rename: 'Rename',
     name: 'Name of the space',
     templates: 'Templates',
-    noEvents: 'No events yet.',
+    newEvent: 'New event',
+    noEvents: 'No upcoming events. Start one with "New event".',
   },
 
   guests: {
@@ -140,6 +229,8 @@ export const texts = {
   settings: {
     title: 'Event title',
     location: 'Location (optional)',
+    about: 'About (optional)',
+    aboutHint: 'What people should know, such as where to park or what to bring.',
     price: 'Price',
     priceKinds,
     amount: 'Amount (₪)',
@@ -152,6 +243,11 @@ export const texts = {
     'invalid-name': `Enter a name, up to ${MAX_NAME_LENGTH} characters.`,
     'invalid-title': `Enter an event title, up to ${MAX_NAME_LENGTH} characters.`,
     'invalid-price': 'Check the price: use Free if there is nothing to pay.',
+    'invalid-day': "Pick a day that hasn't passed.",
+    'invalid-time': 'Enter a time, like 18:30.',
+    'invalid-register-by': "Pick a day that isn't after the event.",
+    'invalid-status': 'Someone else changed this event just now. Reload the page.',
+    'event-over': 'This event was closed or cancelled. Reopen it to change it.',
     'not-found': "This doesn't exist, or you don't have access to it.",
     forbidden: "You're not allowed to do this. Reload the page.",
     'no-access': 'You no longer have access to Events. Ask an admin to add you.',

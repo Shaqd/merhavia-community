@@ -3,26 +3,29 @@ import { MAX_AMOUNT } from '../src/shared/settings';
 import { parseSettings } from '../src/worker/settings';
 
 const FREE = { kind: 'free' };
-const shared = (changes: object) => parseSettings('shared_bbq', { title: 'BBQ', location: '', price: FREE, ...changes });
-const byo = (extras: unknown) => parseSettings('byo_bbq', { title: 'BBQ', location: '', price: FREE, extras });
+const shared = (changes: object) => parseSettings('shared_bbq', { title: 'BBQ', location: '', about: '', price: FREE, ...changes });
+const byo = (extras: unknown) => parseSettings('byo_bbq', { title: 'BBQ', location: '', about: '', price: FREE, extras });
 
 describe('event settings', () => {
   it('are tidied, and keep only the fields that belong in them', () => {
-    const typed = { title: ' על  האש ', location: '  הגן  של דנה ', price: { ...FREE, amount: 5 }, extras: { grills: 2 }, other: 1 };
+    const typed = { title: ' על  האש ', location: '  הגן  של דנה ', about: ' Hi\r\n\n\n\nBring  chairs\n', price: { ...FREE, amount: 5 }, extras: { grills: 2 }, other: 1 };
     expect(parseSettings('byo_bbq', typed)).toEqual({
       ok: true,
-      data: { title: 'על האש', location: 'הגן של דנה', price: FREE, extras: { grills: 2 } },
+      data: { title: 'על האש', location: 'הגן של דנה', about: 'Hi\n\nBring  chairs', price: FREE, extras: { grills: 2 } },
     });
     // Grills belong to the other type.
     expect(shared({ extras: { grills: 2 } })).toMatchObject({ ok: true, data: { extras: {} } });
   });
 
-  it('need a title, and a location that may be empty but not very long', () => {
+  it('need a title, and a location and an "about" text that may be empty but not very long', () => {
     for (const title of [undefined, '', '  ', 5, 'x'.repeat(61)]) {
       expect([title, shared({ title })]).toEqual([title, { ok: false, error: 'invalid-title' }]);
     }
     for (const location of [undefined, null, 5, 'x'.repeat(101)]) {
       expect([location, shared({ location })]).toEqual([location, { ok: false, error: 'invalid-settings' }]);
+    }
+    for (const about of [undefined, null, 5, 'x'.repeat(1001)]) {
+      expect([about, shared({ about })]).toEqual([about, { ok: false, error: 'invalid-settings' }]);
     }
     for (const input of [undefined, null, 'BBQ', []]) {
       expect([input, parseSettings('shared_bbq', input)]).toEqual([input, { ok: false, error: 'invalid-settings' }]);

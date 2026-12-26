@@ -4,6 +4,7 @@ import {
   expiredSessionCookie,
   hashToken,
   isoSeconds,
+  israelDay,
   isAppId,
   isSessionToken,
   isSystemAdmin,
@@ -82,4 +83,12 @@ describe('apps and roles', () => {
     expect(isSystemAdmin({ memberships: [{ app: 'events', role: 'admin' }, { app: 'hub', role: 'member' }] })).toBe(false);
     expect(roleIn({ memberships: [{ app: 'events', role: 'admin' }] }, 'hub')).toBeNull();
   });
+});
+
+it('knows what day it is in Israel, in winter and in summer', () => {
+  // Midnight is 22:00 UTC in winter and 21:00 in summer.
+  expect(israelDay(new Date('2027-01-14T21:59:59Z'))).toBe('2027-01-14');
+  expect(israelDay(new Date('2027-01-14T22:00:00Z'))).toBe('2027-01-15');
+  expect(israelDay(new Date('2027-07-01T20:59:59Z'))).toBe('2027-07-01');
+  expect(israelDay(new Date('2027-07-01T21:00:00Z'))).toBe('2027-07-02');
 });
